@@ -1,18 +1,24 @@
 /**
  * Logic cho trang tạo & chỉnh sửa thiệp Giáng Sinh (create.html).
- * Hỗ trợ đính kèm tối đa 6 ảnh kỷ niệm (kéo thả nhiều ảnh, sắp xếp thứ tự, xóa từng ảnh, xem trước carousel).
+ * Hỗ trợ:
+ * - Tối đa 6 ảnh kỷ niệm (kéo thả nhiều ảnh, sắp xếp thứ tự, xóa từng ảnh)
+ * - Chú thích ngắn dưới mỗi ảnh (tối đa 120 ký tự, cập nhật trực tiếp lên bản xem trước)
+ * - Nhân bản từ thiệp có sẵn qua ?clone=CARD_ID để gửi nhanh cho nhiều người
  */
 import { initSnowfall, initFairyLights } from './snow.js';
 import {
   CARD_TEMPLATES,
   WISH_PRESETS,
   MUSIC_TRACKS,
+  getCardPhotoItems,
   renderGreetingCard,
 } from './templates.js';
 import {
   MAX_CARD_IMAGES,
+  MAX_CAPTION_LENGTH,
   generateCardId,
   getQueryParam,
+  isValidCardId,
   formatFileSize,
   showToast,
 } from './config.js';
@@ -22,6 +28,7 @@ import {
   validateImageFile,
   uploadCardImages,
   saveCardToFirestore,
+  getCardById,
 } from './firebase-service.js';
 
 initFairyLights();
@@ -37,7 +44,7 @@ const state = {
   title: 'Giáng Sinh An Lành',
   message: '',
   musicTrack: 'we-wish',
-  /** @type {Array<{ id: string, file: File, previewUrl: string }>} */
+  /** @type {Array<{ id: string, file: File, previewUrl: string, caption: string }>} */
   photos: [],
   isSubmitting: false,
 };
@@ -72,6 +79,8 @@ const senderCounter = document.getElementById('sender-counter');
 const recipientCounter = document.getElementById('recipient-counter');
 const titleCounter = document.getElementById('title-counter');
 const resetBtn = document.getElementById('reset-preview-btn');
+
+let previewSlideshowController = null;
 
 function setStatus(message, type = 'info', extraNode = null) {
   if (!statusBox) return;
@@ -109,7 +118,11 @@ function updateCounters() {
 }
 
 function updatePreview() {
-  renderGreetingCard(
+  if (previewSlideshowController) {
+    previewSlideshowController.destroy();
+    previewSlideshowController = null;
+  }
+  previewSlideshowController = renderGreetingCard(
     livePreviewEl,
     {
       templateId: state.templateId,
@@ -118,6 +131,7 @@ function updatePreview() {
       title: state.title,
       message: state.message,
       imageUrls: state.photos.map((p) => p.previewUrl),
+      imageCaptions: state.photos.map((p) => p.caption),
     },
     { enableLightbox: true }
   );
@@ -147,16 +161,20 @@ function renderTemplatePicker() {
     btn.append(img, label);
     btn.addEventListener('click', () => {
       state.templateId = tpl.id;
-      templatePicker.querySelectorAll('.template-option').forEach((el) => {
-        const active = el.dataset.templateId === state.templateId;
-        el.classList.toggle('is-selected', active);
-        el.setAttribute('aria-pressed', String(active));
-      });
+      syncTemplateSelectionUi();
       updatePreview();
     });
     fragment.appendChild(btn);
   });
   templatePicker.replaceChildren(fragment);
+}
+
+function syncTemplateSelectionUi() {
+  templatePicker?.querySelectorAll('.template-option').forEach((el) => {
+    const active = el.dataset.templateId === state.templateId;
+    el.classList.toggle('is-selected', active);
+    el.setAttribute('aria-pressed', String(active));
+  });
 }
 
 function renderWishPresets() {
@@ -256,6 +274,23 @@ function renderPhotoGrid() {
 
     media.append(img, badge);
 
+    const captionWrap = document.createElement('div');
+    captionWrap.className = 'photo-tile__caption-wrap';
+
+    const captionInput = document.createElement('input');
+    captionInput.type = 'text';
+    captionInput.className = 'photo-tile__caption';
+    captionInput.maxLength = MAX_CAPTION_LENGTH;
+    captionInput.value = item.caption || '';
+    captionInput.placeholder = `Chú thích ảnh ${idx + 1}...`;
+    captionInput.setAttribute('aria-label', `Chú thích cho ảnh ${idx + 1}`);
+    captionInput.addEventListener('input', () => {
+      item.caption = captionInput.value.slice(0, MAX_CAPTION_LENGTH);
+      updatePreview();
+    });
+
+    captionWrap.appendChild(captionInput);
+
     const footer = document.createElement('div');
     footer.className = 'photo-tile__footer';
 
@@ -292,7 +327,7 @@ function renderPhotoGrid() {
     actions.append(leftBtn, rightBtn, delBtn);
     footer.append(sizeEl, actions);
 
-    tile.append(media, footer);
+    tile.append(media, captionWrap, footer);
     fragment.appendChild(tile);
   });
 
@@ -356,6 +391,7 @@ function handleSelectedFiles(fileList) {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       file,
       previewUrl: URL.createObjectURL(file),
+      caption: '',
     });
     added += 1;
   }
@@ -415,6 +451,7 @@ async function performSave({ skipPhoto = false } = {}) {
   const cardId = generateCardId(20);
   let imageUrls = [];
   let imageStoragePaths = [];
+  let imageCaptions = [];
 
   try {
     const hasPhotos = state.photos.length > 0 && !skipPhoto;
@@ -436,6 +473,7 @@ async function performSave({ skipPhoto = false } = {}) {
         );
         imageUrls = uploaded.imageUrls;
         imageStoragePaths = uploaded.imageStoragePaths;
+        imageCaptions = state.photos.map((p) => (p.caption || '').trim().slice(0, MAX_CAPTION_LENGTH));
         setProgress(80);
       } catch (storageError) {
         console.error('Firebase Storage Upload Error:', storageError);
@@ -482,6 +520,7 @@ async function performSave({ skipPhoto = false } = {}) {
       imageStoragePath: imageStoragePaths[0] || '',
       imageUrls,
       imageStoragePaths,
+      imageCaptions,
     });
 
     setProgress(100);
@@ -497,6 +536,78 @@ async function performSave({ skipPhoto = false } = {}) {
       'Không thể lưu thiệp lên Firebase Firestore. Vui lòng kiểm tra kết nối mạng và cấu hình firestore.rules.',
       'error'
     );
+  }
+}
+
+/**
+ * Nhân bản nội dung từ một thiệp đã lưu (?clone=CARD_ID) để người tạo gửi nhanh cho người nhận khác.
+ */
+async function hydrateFromClone(cloneId) {
+  if (!isValidCardId(cloneId)) return;
+  setStatus('Đang tải nội dung thiệp để nhân bản...', 'info');
+  try {
+    const source = await getCardById(cloneId);
+    if (!source) {
+      setStatus('Không tìm thấy thiệp gốc để nhân bản. Bạn có thể tạo thiệp mới tại đây.', 'warning');
+      return;
+    }
+
+    if (CARD_TEMPLATES.some((t) => t.id === source.templateId)) {
+      state.templateId = source.templateId;
+    }
+    state.senderName = source.senderName || '';
+    state.title = source.title || 'Giáng Sinh An Lành';
+    state.message = source.message || '';
+    state.musicTrack = MUSIC_TRACKS.some((m) => m.id === source.musicTrack) ? source.musicTrack : 'we-wish';
+
+    senderInput.value = state.senderName;
+    titleInput.value = state.title;
+    messageInput.value = state.message;
+    musicSelect.value = state.musicTrack;
+    syncTemplateSelectionUi();
+
+    const photoItems = getCardPhotoItems(source);
+    let clonedPhotosCount = 0;
+    let photoCloneFailed = false;
+
+    for (let i = 0; i < Math.min(photoItems.length, MAX_CARD_IMAGES); i++) {
+      try {
+        const res = await fetch(photoItems[i].url, { mode: 'cors' });
+        if (!res.ok) throw new Error('Fetch failed');
+        const blob = await res.blob();
+        const type = ['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) ? blob.type : 'image/jpeg';
+        const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+        const file = new File([blob], `clone-photo-${i + 1}.${ext}`, { type });
+        state.photos.push({
+          id: `clone-${Date.now()}-${i}`,
+          file,
+          previewUrl: URL.createObjectURL(file),
+          caption: photoItems[i].caption || '',
+        });
+        clonedPhotosCount += 1;
+      } catch {
+        photoCloneFailed = true;
+      }
+    }
+
+    renderPhotoGrid();
+    updatePreview();
+
+    if (photoItems.length > 0 && photoCloneFailed) {
+      setStatus(
+        `Đã sao chép lời chúc và mẫu thiệp (chép được ${clonedPhotosCount}/${photoItems.length} ảnh). Hãy nhập tên người nhận mới và tải lại ảnh còn thiếu nếu cần.`,
+        'warning'
+      );
+    } else {
+      setStatus(
+        'Đã nhân bản thiệp thành công! Chỉ cần nhập tên người nhận mới rồi lưu để tạo link và mã QR riêng.',
+        'success'
+      );
+    }
+    recipientInput.focus();
+  } catch (error) {
+    console.error('Clone card failed:', error);
+    setStatus('Không thể tải thiệp gốc để nhân bản. Vui lòng thử lại.', 'error');
   }
 }
 
@@ -598,6 +709,7 @@ form.addEventListener('submit', (e) => {
 
 window.addEventListener('pagehide', () => {
   musicPlayer.stop();
+  previewSlideshowController?.destroy();
 });
 
 // Initial render
@@ -606,3 +718,8 @@ renderWishPresets();
 renderMusicOptions();
 renderPhotoGrid();
 updatePreview();
+
+const cloneId = getQueryParam('clone').trim();
+if (cloneId) {
+  hydrateFromClone(cloneId);
+}

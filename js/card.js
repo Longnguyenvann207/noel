@@ -5,7 +5,7 @@
  * 3. Tải ảnh từ Firebase Storage URL (nếu có)
  * 4. Chạy hiệu ứng mở phong bì sáp vàng & giai điệu Noel
  */
-import { initSnowfall, initFairyLights } from './snow.js';
+import { initSnowfall, initFairyLights, createSparkleLayer, triggerHeartSnowBurst } from './snow.js';
 import {
   getQueryParam,
   isValidCardId,
@@ -16,7 +16,7 @@ import {
 } from './config.js';
 import { renderGreetingCard } from './templates.js';
 import { MusicBoxPlayer } from './audio.js';
-import { getCardById, testConnection } from './firebase-service.js';
+import { getCardById, getHeartCount, incrementHeartCount, testConnection } from './firebase-service.js';
 
 initFairyLights();
 initSnowfall(34);
@@ -34,11 +34,25 @@ const envelopeSender = document.getElementById('envelope-sender');
 const revealedStage = document.getElementById('revealed-stage');
 const revealedCardWrap = document.getElementById('revealed-card-wrap');
 const cardCreatedDate = document.getElementById('card-created-date');
+const sendHeartBtn = document.getElementById('send-heart-btn');
 const toggleMusicBtn = document.getElementById('toggle-music-btn');
+const toggleSlideshowBtn = document.getElementById('toggle-slideshow-btn');
 const replayEnvelopeBtn = document.getElementById('replay-envelope-btn');
 const copyCardLinkBtn = document.getElementById('copy-card-link-btn');
+const cloneCardLink = document.getElementById('clone-card-link');
 
 let currentCard = null;
+let slideshowController = null;
+let resumeOnVisible = false;
+let heartCount = 0;
+let heartSyncInFlight = false;
+
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function renderHeartLabel() {
+  if (!sendHeartBtn) return;
+  sendHeartBtn.textContent = heartCount > 0 ? `♥ Thả tim · ${heartCount}` : '♥ Thả tim';
+}
 
 function showError(message) {
   loadingState.classList.add('is-hidden');
@@ -57,6 +71,15 @@ function updateMusicButton() {
   toggleMusicBtn.textContent = musicPlayer.isPlaying() ? 'Tắt nhạc Noel' : 'Bật nhạc Noel';
 }
 
+function updateSlideshowButton(playing) {
+  if (!slideshowController || !toggleSlideshowBtn) {
+    toggleSlideshowBtn?.classList.add('is-hidden');
+    return;
+  }
+  toggleSlideshowBtn.classList.remove('is-hidden');
+  toggleSlideshowBtn.textContent = playing ? 'Tạm dừng ảnh' : 'Phát trình chiếu';
+}
+
 function revealCard() {
   if (!currentCard) return;
   envelopeBtn.classList.add('is-opening');
@@ -71,11 +94,19 @@ function revealCard() {
     revealedStage.classList.remove('is-hidden');
     window.requestAnimationFrame(() => {
       revealedStage.classList.add('is-visible');
+      if (slideshowController && !prefersReducedMotion) {
+        slideshowController.play();
+      } else {
+        updateSlideshowButton(false);
+      }
     });
   }, 560);
 }
 
 function replayEnvelope() {
+  if (slideshowController) {
+    slideshowController.pause();
+  }
   revealedStage.classList.remove('is-visible');
   window.setTimeout(() => {
     revealedStage.classList.add('is-hidden');
@@ -110,15 +141,59 @@ async function init() {
 
   envelopeRecipient.textContent = `Gửi tặng ${card.recipientName}`;
   envelopeSender.textContent = `Từ ${card.senderName}`;
+  envelopeBtn.appendChild(createSparkleLayer(10));
 
-  renderGreetingCard(revealedCardWrap, card, { enableLightbox: true });
+  slideshowController = renderGreetingCard(revealedCardWrap, card, {
+    enableLightbox: true,
+    slideDuration: 4200,
+    onSlideshowStateChange: updateSlideshowButton,
+  });
+  updateSlideshowButton(false);
+
+  if (cloneCardLink) {
+    cloneCardLink.href = `./create.html?clone=${encodeURIComponent(cardId)}`;
+  }
 
   const formattedDate = formatVietnameseDate(card.createdAt);
   if (formattedDate) {
     cardCreatedDate.textContent = `Gửi ngày ${formattedDate}`;
   }
 
+  // Load persisted heart count in background
+  getHeartCount(cardId)
+    .then((count) => {
+      heartCount = count;
+      renderHeartLabel();
+    })
+    .catch(() => {});
+
   envelopeBtn.addEventListener('click', revealCard);
+
+  if (sendHeartBtn) {
+    sendHeartBtn.addEventListener('click', async () => {
+      triggerHeartSnowBurst(sendHeartBtn);
+      sendHeartBtn.classList.remove('is-pulsing');
+      void sendHeartBtn.offsetWidth;
+      sendHeartBtn.classList.add('is-pulsing');
+
+      heartCount += 1;
+      renderHeartLabel();
+
+      if (heartSyncInFlight) return;
+      heartSyncInFlight = true;
+      try {
+        const persisted = await incrementHeartCount(cardId);
+        if (persisted > heartCount) {
+          heartCount = persisted;
+          renderHeartLabel();
+        }
+      } catch (err) {
+        console.error('Heart increment error:', err);
+      } finally {
+        heartSyncInFlight = false;
+      }
+    });
+  }
 
   toggleMusicBtn.addEventListener('click', () => {
     if (musicPlayer.isPlaying()) {
@@ -128,6 +203,12 @@ async function init() {
     }
     updateMusicButton();
   });
+
+  if (toggleSlideshowBtn) {
+    toggleSlideshowBtn.addEventListener('click', () => {
+      if (slideshowController) slideshowController.toggle();
+    });
+  }
 
   replayEnvelopeBtn.addEventListener('click', replayEnvelope);
 
@@ -140,12 +221,32 @@ async function init() {
     }
   });
 
+  // Keyboard arrow navigation for photos when card is open and lightbox is closed
+  document.addEventListener('keydown', (e) => {
+    if (!slideshowController || revealedStage.classList.contains('is-hidden')) return;
+    if (document.querySelector('.lightbox')) return;
+    if (e.key === 'ArrowLeft') slideshowController.prev();
+    if (e.key === 'ArrowRight') slideshowController.next();
+  });
+
   loadingState.classList.add('is-hidden');
   envelopeStage.classList.remove('is-hidden');
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (!slideshowController) return;
+  if (document.hidden) {
+    resumeOnVisible = slideshowController.isPlaying();
+    if (resumeOnVisible) slideshowController.pause(false);
+  } else if (resumeOnVisible && !revealedStage.classList.contains('is-hidden')) {
+    resumeOnVisible = false;
+    slideshowController.play();
+  }
+});
+
 window.addEventListener('pagehide', () => {
   musicPlayer.stop();
+  slideshowController?.destroy();
 });
 
 init();

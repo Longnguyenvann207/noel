@@ -41,6 +41,7 @@ const summaryMusic = document.getElementById('summary-music');
 const summaryCreated = document.getElementById('summary-created');
 const summaryId = document.getElementById('summary-id');
 const summaryPhotos = document.getElementById('summary-photos');
+const cloneCardLink = document.getElementById('clone-card-link');
 
 function showError(message) {
   loadingState.classList.add('is-hidden');
@@ -87,6 +88,9 @@ async function init() {
 
   shareLinkInput.value = cardUrl;
   openCardLink.href = `./card.html?id=${encodeURIComponent(cardId)}`;
+  if (cloneCardLink) {
+    cloneCardLink.href = `./create.html?clone=${encodeURIComponent(cardId)}`;
+  }
 
   // Generate QR code
   renderQrToCanvas(qrCanvas, cardUrl, {

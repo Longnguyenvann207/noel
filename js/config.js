@@ -9,6 +9,7 @@
 export const CARD_ID_REGEX = /^[a-zA-Z0-9_-]{12,64}$/;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_CARD_IMAGES = 6;
+export const MAX_CAPTION_LENGTH = 120;
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /**

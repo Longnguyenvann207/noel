@@ -12,6 +12,10 @@ service cloud.firestore {
       return request.resource.data;
     }
 
+    function existing() {
+      return resource.data;
+    }
+
     function isValidId(id) {
       return id is string
         && id.size() >= 12
@@ -64,6 +68,10 @@ service cloud.firestore {
       return path is string && (path == '' || isNonEmptyStoragePath(path, cardId));
     }
 
+    function isValidCaption(text) {
+      return text is string && text.size() <= 120;
+    }
+
     // Total array guarding: verify every slot up to max 6 items
     function isValidImageUrlList(urls) {
       return urls is list
@@ -87,6 +95,17 @@ service cloud.firestore {
         && (paths.size() < 6 || isNonEmptyStoragePath(paths[5], cardId));
     }
 
+    function isValidCaptionList(captions) {
+      return captions is list
+        && captions.size() <= 6
+        && (captions.size() < 1 || isValidCaption(captions[0]))
+        && (captions.size() < 2 || isValidCaption(captions[1]))
+        && (captions.size() < 3 || isValidCaption(captions[2]))
+        && (captions.size() < 4 || isValidCaption(captions[3]))
+        && (captions.size() < 5 || isValidCaption(captions[4]))
+        && (captions.size() < 6 || isValidCaption(captions[5]));
+    }
+
     function isValidCardCreate(data, cardId) {
       return data.keys().hasAll([
           'id',
@@ -100,6 +119,7 @@ service cloud.firestore {
           'imageStoragePath',
           'imageUrls',
           'imageStoragePaths',
+          'imageCaptions',
           'createdAt'
         ])
         && data.keys().hasOnly([
@@ -114,6 +134,7 @@ service cloud.firestore {
           'imageStoragePath',
           'imageUrls',
           'imageStoragePaths',
+          'imageCaptions',
           'createdAt'
         ])
         && data.id is string
@@ -135,7 +156,9 @@ service cloud.firestore {
         && isValidStoragePath(data.imageStoragePath, cardId)
         && isValidImageUrlList(data.imageUrls)
         && isValidStoragePathList(data.imageStoragePaths, cardId)
+        && isValidCaptionList(data.imageCaptions)
         && data.imageUrls.size() == data.imageStoragePaths.size()
+        && data.imageUrls.size() == data.imageCaptions.size()
         && (
           (data.imageUrls.size() == 0 && data.imageUrl == '' && data.imageStoragePath == '')
           || (
@@ -148,6 +171,16 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    function isValidHeartsDoc(data) {
+      return data.keys().hasAll(['count', 'updatedAt'])
+        && data.keys().hasOnly(['count', 'updatedAt'])
+        && data.count is int
+        && data.count >= 1
+        && data.count <= 999999
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // Christmas cards: public creation & exact-ID read without login.
     // Listing, updating, and deleting are denied to prevent scraping and tampering.
     match /cards/{cardId} {
@@ -156,6 +189,25 @@ service cloud.firestore {
       allow create: if isValidId(cardId) && isValidCardCreate(incoming(), cardId);
       allow update: if false;
       allow delete: if false;
+
+      // Dedicated hearts counter subcollection keeps the main card immutable.
+      match /counters/{counterId} {
+        allow get: if isValidId(cardId) && counterId == 'hearts';
+        allow list: if false;
+        allow create: if isValidId(cardId)
+          && counterId == 'hearts'
+          && isValidHeartsDoc(incoming())
+          && incoming().count == 1
+          && exists(/databases/$(database)/documents/cards/$(cardId));
+        allow update: if isValidId(cardId)
+          && counterId == 'hearts'
+          && isValidHeartsDoc(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['count', 'updatedAt'])
+          && incoming().count == existing().count + 1
+          && existing().count < 999999
+          && exists(/databases/$(database)/documents/cards/$(cardId));
+        allow delete: if false;
+      }
     }
   }
 }

@@ -9,6 +9,7 @@ import {
   getDoc,
   getDocFromServer,
   setDoc,
+  runTransaction,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 import {
@@ -18,7 +19,13 @@ import {
   getDownloadURL,
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-storage.js';
 import { firebaseConfig } from '../firebase-config.js';
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_CARD_IMAGES, isValidCardId } from './config.js';
+import {
+  ALLOWED_IMAGE_TYPES,
+  MAX_IMAGE_BYTES,
+  MAX_CARD_IMAGES,
+  MAX_CAPTION_LENGTH,
+  isValidCardId,
+} from './config.js';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
@@ -235,6 +242,10 @@ export async function saveCardToFirestore(cardId, data) {
   const pairedLen = Math.min(rawUrls.length, rawPaths.length);
   const imageUrls = rawUrls.slice(0, pairedLen).map((u) => String(u).slice(0, 1000));
   const imageStoragePaths = rawPaths.slice(0, pairedLen).map((p) => String(p).slice(0, 260));
+  const rawCaptions = Array.isArray(data.imageCaptions) ? data.imageCaptions : [];
+  const imageCaptions = imageUrls.map((_, idx) =>
+    String(rawCaptions[idx] || '').trim().slice(0, MAX_CAPTION_LENGTH)
+  );
 
   const payload = {
     id: cardId,
@@ -248,6 +259,7 @@ export async function saveCardToFirestore(cardId, data) {
     imageStoragePath: imageStoragePaths[0] || '',
     imageUrls,
     imageStoragePaths,
+    imageCaptions,
     createdAt: serverTimestamp(),
   };
 
@@ -273,5 +285,45 @@ export async function getCardById(cardId) {
     return { id: snap.id, ...snap.data() };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+/**
+ * Lấy tổng số lượt thả tim của thiệp từ subcollection counters/hearts.
+ */
+export async function getHeartCount(cardId) {
+  if (!isValidCardId(cardId)) return 0;
+  const path = `cards/${cardId}/counters/hearts`;
+  try {
+    const snap = await getDoc(doc(db, 'cards', cardId, 'counters', 'hearts'));
+    if (!snap.exists()) return 0;
+    const count = snap.data()?.count;
+    return typeof count === 'number' && Number.isFinite(count) ? count : 0;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+/**
+ * Tăng bộ đếm thả tim thêm +1 bằng transaction an toàn (đúng với firestore.rules).
+ */
+export async function incrementHeartCount(cardId) {
+  if (!isValidCardId(cardId)) return 0;
+  const path = `cards/${cardId}/counters/hearts`;
+  const heartRef = doc(db, 'cards', cardId, 'counters', 'hearts');
+  try {
+    return await runTransaction(db, async (tx) => {
+      const snap = await tx.get(heartRef);
+      if (!snap.exists()) {
+        tx.set(heartRef, { count: 1, updatedAt: serverTimestamp() });
+        return 1;
+      }
+      const current = typeof snap.data()?.count === 'number' ? snap.data().count : 0;
+      const next = Math.min(999999, current + 1);
+      tx.update(heartRef, { count: next, updatedAt: serverTimestamp() });
+      return next;
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }

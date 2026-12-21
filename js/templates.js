@@ -1,6 +1,7 @@
 /**
- * Danh mục mẫu thiệp Giáng Sinh, gợi ý lời chúc và hàm render thẻ thiệp đa ảnh an toàn (chống XSS).
+ * Danh mục mẫu thiệp Giáng Sinh, gợi ý lời chúc và hàm render thẻ thiệp đa ảnh kèm chú thích an toàn (chống XSS).
  */
+import { createSparkleLayer } from './snow.js';
 
 export const CARD_TEMPLATES = [
   {
@@ -85,17 +86,26 @@ export function getMusicLabel(id) {
 }
 
 /**
- * Chuẩn hóa danh sách ảnh từ thiệp mới (imageUrls) hoặc thiệp cũ (imageUrl đơn).
+ * Chuẩn hóa danh sách ảnh kèm chú thích từ thiệp mới hoặc thiệp cũ.
+ * @returns {Array<{ url: string, caption: string }>}
  */
-export function getCardPhotos(data) {
+export function getCardPhotoItems(data) {
   if (!data) return [];
+  let urls = [];
   if (Array.isArray(data.imageUrls) && data.imageUrls.length > 0) {
-    return data.imageUrls.filter((u) => typeof u === 'string' && u.trim() !== '');
+    urls = data.imageUrls.filter((u) => typeof u === 'string' && u.trim() !== '');
+  } else if (typeof data.imageUrl === 'string' && data.imageUrl.trim() !== '') {
+    urls = [data.imageUrl.trim()];
   }
-  if (typeof data.imageUrl === 'string' && data.imageUrl.trim() !== '') {
-    return [data.imageUrl.trim()];
-  }
-  return [];
+  const captions = Array.isArray(data.imageCaptions) ? data.imageCaptions : [];
+  return urls.map((url, idx) => ({
+    url,
+    caption: typeof captions[idx] === 'string' ? captions[idx].trim() : '',
+  }));
+}
+
+export function getCardPhotos(data) {
+  return getCardPhotoItems(data).map((item) => item.url);
 }
 
 function createOrnamentSvg() {
@@ -121,12 +131,16 @@ function createOrnamentSvg() {
 }
 
 /**
- * Mở hộp xem ảnh toàn màn hình (lightbox) hỗ trợ chuyển ảnh trước/sau và phím Esc.
+ * Mở hộp xem ảnh toàn màn hình (lightbox) hỗ trợ chú thích, chuyển ảnh trước/sau và phím Esc.
  */
-export function openPhotoLightbox(photos, startIndex = 0, senderName = '') {
-  if (!Array.isArray(photos) || photos.length === 0) return;
+export function openPhotoLightbox(photoItems, startIndex = 0, senderName = '', onClose = null) {
+  if (!Array.isArray(photoItems) || photoItems.length === 0) return;
 
-  let index = Math.max(0, Math.min(startIndex, photos.length - 1));
+  const items = photoItems.map((entry) =>
+    typeof entry === 'string' ? { url: entry, caption: '' } : { url: entry.url, caption: entry.caption || '' }
+  );
+
+  let index = Math.max(0, Math.min(startIndex, items.length - 1));
   const overlay = document.createElement('div');
   overlay.className = 'lightbox';
   overlay.setAttribute('role', 'dialog');
@@ -147,6 +161,9 @@ export function openPhotoLightbox(photos, startIndex = 0, senderName = '') {
   img.referrerPolicy = 'no-referrer';
   imgWrap.appendChild(img);
 
+  const captionEl = document.createElement('p');
+  captionEl.className = 'lightbox__caption';
+
   const bar = document.createElement('div');
   bar.className = 'lightbox__bar';
 
@@ -164,24 +181,33 @@ export function openPhotoLightbox(photos, startIndex = 0, senderName = '') {
   nextBtn.textContent = 'Ảnh sau';
 
   const update = () => {
-    img.src = photos[index];
-    img.alt = `Ảnh kỷ niệm ${index + 1} từ ${senderName || 'người gửi'}`;
-    counter.textContent = `${index + 1} / ${photos.length}`;
+    const active = items[index];
+    img.src = active.url;
+    img.alt = active.caption || `Ảnh kỷ niệm ${index + 1} từ ${senderName || 'người gửi'}`;
+    if (active.caption) {
+      captionEl.textContent = active.caption;
+      captionEl.classList.remove('is-hidden');
+    } else {
+      captionEl.textContent = '';
+      captionEl.classList.add('is-hidden');
+    }
+    counter.textContent = `${index + 1} / ${items.length}`;
   };
 
   const cleanup = () => {
     document.removeEventListener('keydown', onKey);
     overlay.remove();
+    if (typeof onClose === 'function') onClose();
   };
 
   const onKey = (e) => {
     if (e.key === 'Escape') cleanup();
-    if (photos.length > 1 && e.key === 'ArrowLeft') {
-      index = (index - 1 + photos.length) % photos.length;
+    if (items.length > 1 && e.key === 'ArrowLeft') {
+      index = (index - 1 + items.length) % items.length;
       update();
     }
-    if (photos.length > 1 && e.key === 'ArrowRight') {
-      index = (index + 1) % photos.length;
+    if (items.length > 1 && e.key === 'ArrowRight') {
+      index = (index + 1) % items.length;
       update();
     }
   };
@@ -191,13 +217,13 @@ export function openPhotoLightbox(photos, startIndex = 0, senderName = '') {
     if (e.target === overlay) cleanup();
   });
 
-  if (photos.length > 1) {
+  if (items.length > 1) {
     prevBtn.addEventListener('click', () => {
-      index = (index - 1 + photos.length) % photos.length;
+      index = (index - 1 + items.length) % items.length;
       update();
     });
     nextBtn.addEventListener('click', () => {
-      index = (index + 1) % photos.length;
+      index = (index + 1) % items.length;
       update();
     });
     bar.append(prevBtn, counter, nextBtn);
@@ -205,16 +231,21 @@ export function openPhotoLightbox(photos, startIndex = 0, senderName = '') {
     bar.append(counter);
   }
 
-  overlay.append(closeBtn, imgWrap, bar);
+  overlay.append(closeBtn, imgWrap, captionEl, bar);
   document.addEventListener('keydown', onKey);
   document.body.appendChild(overlay);
   update();
   closeBtn.focus();
 }
 
-function createPhotoCarousel(photos, senderText, enableLightbox) {
+function createPhotoCarousel(photoItems, senderText, options = {}) {
+  const enableLightbox = Boolean(options.enableLightbox);
+  const slideDuration = options.slideDuration || 4200;
+  const onSlideshowStateChange = options.onSlideshowStateChange;
+
   const wrap = document.createElement('div');
   wrap.className = 'card-carousel';
+  wrap.style.setProperty('--slide-duration', `${slideDuration}ms`);
 
   const viewport = document.createElement('div');
   viewport.className = 'card-carousel__viewport';
@@ -222,26 +253,38 @@ function createPhotoCarousel(photos, senderText, enableLightbox) {
   const track = document.createElement('div');
   track.className = 'card-carousel__track';
 
-  photos.forEach((url, idx) => {
+  const slides = photoItems.map((item, idx) => {
     const slide = document.createElement('div');
     slide.className = 'card-carousel__slide';
     const img = document.createElement('img');
-    img.src = url;
-    img.alt = `Ảnh kỷ niệm ${idx + 1} từ ${senderText}`;
+    img.src = item.url;
+    img.alt = item.caption || `Ảnh kỷ niệm ${idx + 1} từ ${senderText}`;
     img.referrerPolicy = 'no-referrer';
     img.addEventListener('error', () => {
       slide.style.background = 'rgba(19, 45, 36, 0.8)';
       img.style.display = 'none';
     });
     if (enableLightbox) {
-      slide.addEventListener('click', () => openPhotoLightbox(photos, idx, senderText));
+      slide.addEventListener('click', () => {
+        const wasPlaying = isPlaying;
+        pause(false);
+        openPhotoLightbox(photoItems, idx, senderText, () => {
+          if (wasPlaying && !isDestroyed) play();
+        });
+      });
     }
     slide.appendChild(img);
     track.appendChild(slide);
+    return slide;
   });
 
   const counter = document.createElement('span');
   counter.className = 'card-carousel__counter';
+
+  const autoplayBtn = document.createElement('button');
+  autoplayBtn.type = 'button';
+  autoplayBtn.className = 'card-carousel__autoplay';
+  autoplayBtn.setAttribute('aria-pressed', 'false');
 
   const prevBtn = document.createElement('button');
   prevBtn.type = 'button';
@@ -255,37 +298,150 @@ function createPhotoCarousel(photos, senderText, enableLightbox) {
   nextBtn.setAttribute('aria-label', 'Ảnh tiếp theo');
   nextBtn.textContent = '›';
 
+  const progressTrack = document.createElement('div');
+  progressTrack.className = 'card-carousel__progress';
+  const progressBar = document.createElement('div');
+  progressBar.className = 'card-carousel__progress-bar';
+  progressTrack.appendChild(progressBar);
+
+  const captionEl = document.createElement('p');
+  captionEl.className = 'card-carousel__caption is-empty';
+
   const dotsWrap = document.createElement('div');
   dotsWrap.className = 'card-carousel__dots';
 
   let current = 0;
-  const dotButtons = photos.map((_, idx) => {
+  let isPlaying = false;
+  let isHovered = false;
+  let isDestroyed = false;
+  let timer = null;
+
+  const dotButtons = photoItems.map((_, idx) => {
     const dot = document.createElement('button');
     dot.type = 'button';
     dot.className = 'card-carousel__dot';
     dot.setAttribute('aria-label', `Xem ảnh ${idx + 1}`);
-    dot.addEventListener('click', () => goTo(idx));
+    dot.addEventListener('click', () => {
+      const dir = idx >= current ? 1 : -1;
+      goTo(idx, dir);
+    });
     dotsWrap.appendChild(dot);
     return dot;
   });
 
-  function goTo(nextIdx) {
-    current = (nextIdx + photos.length) % photos.length;
-    track.style.transform = `translate3d(-${current * 100}%, 0, 0)`;
-    counter.textContent = `${current + 1} / ${photos.length}`;
-    dotButtons.forEach((d, i) => d.classList.toggle('is-active', i === current));
+  function clearTimer() {
+    if (timer !== null) {
+      window.clearTimeout(timer);
+      timer = null;
+    }
   }
+
+  function restartProgressAnimation() {
+    progressBar.classList.remove('is-animating');
+    void progressBar.offsetWidth;
+    if (isPlaying && !isHovered) {
+      progressBar.classList.add('is-animating');
+    }
+  }
+
+  function scheduleNext() {
+    clearTimer();
+    if (!isPlaying || isHovered || isDestroyed) return;
+    restartProgressAnimation();
+    timer = window.setTimeout(() => {
+      goTo(current + 1, 1);
+    }, slideDuration);
+  }
+
+  function updateAutoplayUi() {
+    wrap.classList.toggle('is-playing', isPlaying && !isHovered);
+    autoplayBtn.setAttribute('aria-pressed', String(isPlaying));
+    autoplayBtn.textContent = isPlaying ? 'Tạm dừng' : 'Tự động phát';
+    if (typeof onSlideshowStateChange === 'function') {
+      onSlideshowStateChange(isPlaying);
+    }
+  }
+
+  function goTo(nextIdx, direction = 1) {
+    const prevIdx = current;
+    current = (nextIdx + photoItems.length) % photoItems.length;
+
+    slides.forEach((slide, idx) => {
+      slide.classList.remove('is-active', 'is-prev-exit', 'is-next-exit');
+      if (idx === prevIdx && prevIdx !== current) {
+        slide.classList.add(direction >= 0 ? 'is-prev-exit' : 'is-next-exit');
+      }
+      if (idx === current) {
+        slide.classList.add('is-active');
+      }
+    });
+
+    const activeCaption = photoItems[current].caption;
+    if (activeCaption) {
+      captionEl.textContent = activeCaption;
+      captionEl.classList.remove('is-empty');
+    } else {
+      captionEl.textContent = '';
+      captionEl.classList.add('is-empty');
+    }
+
+    counter.textContent = `${current + 1} / ${photoItems.length}`;
+    dotButtons.forEach((d, i) => d.classList.toggle('is-active', i === current));
+    scheduleNext();
+  }
+
+  function play() {
+    if (isDestroyed) return;
+    isPlaying = true;
+    updateAutoplayUi();
+    scheduleNext();
+  }
+
+  function pause(notify = true) {
+    isPlaying = false;
+    clearTimer();
+    progressBar.classList.remove('is-animating');
+    wrap.classList.remove('is-playing');
+    autoplayBtn.setAttribute('aria-pressed', 'false');
+    autoplayBtn.textContent = 'Tự động phát';
+    if (notify && typeof onSlideshowStateChange === 'function') {
+      onSlideshowStateChange(false);
+    }
+  }
+
+  function toggle() {
+    if (isPlaying) pause();
+    else play();
+  }
+
+  autoplayBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggle();
+  });
 
   prevBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    goTo(current - 1);
+    goTo(current - 1, -1);
   });
   nextBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    goTo(current + 1);
+    goTo(current + 1, 1);
   });
 
-  // Touch swipe support on mobile
+  viewport.addEventListener('mouseenter', () => {
+    isHovered = true;
+    clearTimer();
+    progressBar.classList.remove('is-animating');
+    wrap.classList.remove('is-playing');
+  });
+  viewport.addEventListener('mouseleave', () => {
+    isHovered = false;
+    if (isPlaying && !isDestroyed) {
+      wrap.classList.add('is-playing');
+      scheduleNext();
+    }
+  });
+
   let startX = 0;
   viewport.addEventListener(
     'touchstart',
@@ -299,20 +455,38 @@ function createPhotoCarousel(photos, senderText, enableLightbox) {
     (e) => {
       const dx = e.changedTouches[0].clientX - startX;
       if (Math.abs(dx) > 40) {
-        goTo(dx < 0 ? current + 1 : current - 1);
+        if (dx < 0) goTo(current + 1, 1);
+        else goTo(current - 1, -1);
       }
     },
     { passive: true }
   );
 
-  viewport.append(track, counter, prevBtn, nextBtn);
-  wrap.append(viewport, dotsWrap);
-  goTo(0);
-  return wrap;
+  viewport.append(track, autoplayBtn, counter, prevBtn, nextBtn, progressTrack);
+  wrap.append(viewport, captionEl, dotsWrap);
+  goTo(0, 1);
+  updateAutoplayUi();
+
+  return {
+    element: wrap,
+    controller: {
+      play,
+      pause,
+      toggle,
+      next: () => goTo(current + 1, 1),
+      prev: () => goTo(current - 1, -1),
+      isPlaying: () => isPlaying,
+      destroy: () => {
+        isDestroyed = true;
+        clearTimer();
+      },
+    },
+  };
 }
 
 /**
  * Render thẻ thiệp Giáng Sinh hoàn toàn bằng DOM API + textContent (zero innerHTML XSS).
+ * Trả về slideshow controller nếu thiệp có >= 2 ảnh, ngược lại trả về null.
  */
 export function renderGreetingCard(container, data, options = {}) {
   const template = getTemplateById(data.templateId);
@@ -322,7 +496,7 @@ export function renderGreetingCard(container, data, options = {}) {
   const messageText =
     (data.message || '').trim() ||
     'Chúc bạn một mùa Giáng Sinh ấm áp, bình an và thật nhiều ánh đèn lung linh bên người thương.';
-  const photos = getCardPhotos(data);
+  const photoItems = getCardPhotoItems(data);
   const enableLightbox = Boolean(options.enableLightbox);
 
   const card = document.createElement('article');
@@ -340,6 +514,8 @@ export function renderGreetingCard(container, data, options = {}) {
 
   const scrim = document.createElement('div');
   scrim.className = 'greeting-card__scrim';
+
+  const sparkles = createSparkleLayer(14);
 
   const frame = document.createElement('div');
   frame.className = 'greeting-card__frame';
@@ -362,26 +538,42 @@ export function renderGreetingCard(container, data, options = {}) {
   headingGroup.append(eyebrow, titleEl, recipientEl);
   frame.appendChild(headingGroup);
 
-  if (photos.length === 1) {
+  let slideshowController = null;
+
+  if (photoItems.length === 1) {
+    const singleWrap = document.createElement('div');
+    singleWrap.className = 'greeting-card__single-photo';
+
     const photoWrap = document.createElement('div');
     photoWrap.className = `greeting-card__photo-wrap${enableLightbox ? ' greeting-card__photo-wrap--interactive' : ''}`;
 
     const photoImg = document.createElement('img');
     photoImg.className = 'greeting-card__photo';
-    photoImg.src = photos[0];
-    photoImg.alt = `Ảnh kỷ niệm từ ${senderText}`;
+    photoImg.src = photoItems[0].url;
+    photoImg.alt = photoItems[0].caption || `Ảnh kỷ niệm từ ${senderText}`;
     photoImg.referrerPolicy = 'no-referrer';
     photoImg.addEventListener('error', () => {
       photoWrap.style.display = 'none';
     });
     if (enableLightbox) {
-      photoWrap.addEventListener('click', () => openPhotoLightbox(photos, 0, senderText));
+      photoWrap.addEventListener('click', () => openPhotoLightbox(photoItems, 0, senderText));
     }
 
     photoWrap.appendChild(photoImg);
-    frame.appendChild(photoWrap);
-  } else if (photos.length > 1) {
-    frame.appendChild(createPhotoCarousel(photos, senderText, enableLightbox));
+    singleWrap.appendChild(photoWrap);
+
+    if (photoItems[0].caption) {
+      const capEl = document.createElement('p');
+      capEl.className = 'greeting-card__photo-caption';
+      capEl.textContent = photoItems[0].caption;
+      singleWrap.appendChild(capEl);
+    }
+
+    frame.appendChild(singleWrap);
+  } else if (photoItems.length > 1) {
+    const carousel = createPhotoCarousel(photoItems, senderText, options);
+    slideshowController = carousel.controller;
+    frame.appendChild(carousel.element);
   } else {
     frame.appendChild(createOrnamentSvg());
   }
@@ -404,6 +596,7 @@ export function renderGreetingCard(container, data, options = {}) {
   footer.append(fromLabel, senderEl);
   frame.append(msgEl, footer);
 
-  card.append(bgImg, scrim, frame);
+  card.append(bgImg, scrim, sparkles, frame);
   container.replaceChildren(card);
+  return slideshowController;
 }

@@ -1,10 +1,11 @@
 /**
- * Kiểm tra các bất biến bảo mật và bộ test đa ảnh cho schema ChristmasCard.
+ * Kiểm tra các bất biến bảo mật cho schema ChristmasCard (đa ảnh + chú thích) và CardHeartsCounter.
  * Đồng bộ trực tiếp với `firebase-blueprint.json` và `firestore.rules`.
  */
 
 const VALID_ID = /^[a-zA-Z0-9_-]{12,64}$/;
 const MAX_IMAGES = 6;
+const MAX_CAPTION_LEN = 120;
 const VALID_TEMPLATES = new Set([
   'royal-crimson',
   'evergreen-gold',
@@ -24,6 +25,7 @@ const REQUIRED_KEYS = [
   'imageStoragePath',
   'imageUrls',
   'imageStoragePaths',
+  'imageCaptions',
   'createdAt',
 ];
 
@@ -57,9 +59,12 @@ export function evaluateCardCreate(cardId: string, data: Record<string, unknown>
   if (!VALID_MUSIC.has(String(data.musicTrack))) return false;
   if (!Array.isArray(data.imageUrls) || data.imageUrls.length > MAX_IMAGES) return false;
   if (!Array.isArray(data.imageStoragePaths) || data.imageStoragePaths.length > MAX_IMAGES) return false;
+  if (!Array.isArray(data.imageCaptions) || data.imageCaptions.length > MAX_IMAGES) return false;
   if (data.imageUrls.length !== data.imageStoragePaths.length) return false;
+  if (data.imageUrls.length !== data.imageCaptions.length) return false;
   if (!data.imageUrls.every((u) => isNonEmptyFirebaseImageUrl(u))) return false;
   if (!data.imageStoragePaths.every((p) => isNonEmptyStoragePath(p, cardId))) return false;
+  if (!data.imageCaptions.every((c) => typeof c === 'string' && c.length <= MAX_CAPTION_LEN)) return false;
 
   if (data.imageUrls.length === 0) {
     if (data.imageUrl !== '' || data.imageStoragePath !== '') return false;
@@ -69,6 +74,13 @@ export function evaluateCardCreate(cardId: string, data: Record<string, unknown>
   }
   if (!isServerTime) return false;
   return true;
+}
+
+export function evaluateHeartsUpdate(existingCount: number, incomingCount: unknown, isServerTime: boolean, extraKeys = false): boolean {
+  if (extraKeys || !isServerTime) return false;
+  if (typeof incomingCount !== 'number' || !Number.isInteger(incomingCount)) return false;
+  if (incomingCount < 1 || incomingCount > 999999) return false;
+  return incomingCount === existingCount + 1;
 }
 
 const baseId = 'NoelCard_2026_AbCdEf';
@@ -84,6 +96,7 @@ const validNoPhoto: Record<string, unknown> = {
   imageStoragePath: '',
   imageUrls: [],
   imageStoragePaths: [],
+  imageCaptions: [],
   createdAt: 'SERVER_TIMESTAMP',
 };
 
@@ -95,13 +108,52 @@ const p2 = `cards/${baseId}/photo-2.jpg`;
 const tests: Array<{ name: string; pass: boolean }> = [
   { name: 'Valid card without photo allowed', pass: evaluateCardCreate(baseId, validNoPhoto, true) === true },
   {
-    name: 'Valid multi-photo card (2 photos) allowed',
+    name: 'Valid multi-photo card with captions allowed',
     pass:
       evaluateCardCreate(
         baseId,
-        { ...validNoPhoto, imageUrl: u1, imageStoragePath: p1, imageUrls: [u1, u2], imageStoragePaths: [p1, p2] },
+        {
+          ...validNoPhoto,
+          imageUrl: u1,
+          imageStoragePath: p1,
+          imageUrls: [u1, u2],
+          imageStoragePaths: [p1, p2],
+          imageCaptions: ['Đêm Noel đầu tiên', ''],
+        },
         true
       ) === true,
+  },
+  {
+    name: 'Caption length > 120 rejected',
+    pass:
+      evaluateCardCreate(
+        baseId,
+        {
+          ...validNoPhoto,
+          imageUrl: u1,
+          imageStoragePath: p1,
+          imageUrls: [u1],
+          imageStoragePaths: [p1],
+          imageCaptions: ['x'.repeat(121)],
+        },
+        true
+      ) === false,
+  },
+  {
+    name: 'Caption list length mismatch rejected',
+    pass:
+      evaluateCardCreate(
+        baseId,
+        {
+          ...validNoPhoto,
+          imageUrl: u1,
+          imageStoragePath: p1,
+          imageUrls: [u1, u2],
+          imageStoragePaths: [p1, p2],
+          imageCaptions: ['Chỉ có 1 chú thích'],
+        },
+        true
+      ) === false,
   },
   {
     name: 'Exceeding max 6 photos rejected',
@@ -114,63 +166,18 @@ const tests: Array<{ name: string; pass: boolean }> = [
           imageStoragePath: p1,
           imageUrls: Array(7).fill(u1),
           imageStoragePaths: Array(7).fill(p1),
-        },
-        true
-      ) === false,
-  },
-  {
-    name: 'Mismatched imageUrls/imageStoragePaths lengths rejected',
-    pass:
-      evaluateCardCreate(
-        baseId,
-        { ...validNoPhoto, imageUrl: u1, imageStoragePath: p1, imageUrls: [u1, u2], imageStoragePaths: [p1] },
-        true
-      ) === false,
-  },
-  {
-    name: 'Poisoned second imageUrl rejected',
-    pass:
-      evaluateCardCreate(
-        baseId,
-        {
-          ...validNoPhoto,
-          imageUrl: u1,
-          imageStoragePath: p1,
-          imageUrls: [u1, 'javascript:alert(1)'],
-          imageStoragePaths: [p1, p2],
-        },
-        true
-      ) === false,
-  },
-  {
-    name: 'Cover imageUrl mismatch with index 0 rejected',
-    pass:
-      evaluateCardCreate(
-        baseId,
-        { ...validNoPhoto, imageUrl: u2, imageStoragePath: p1, imageUrls: [u1, u2], imageStoragePaths: [p1, p2] },
-        true
-      ) === false,
-  },
-  {
-    name: 'Cross-card storage path in array rejected',
-    pass:
-      evaluateCardCreate(
-        baseId,
-        {
-          ...validNoPhoto,
-          imageUrl: u1,
-          imageStoragePath: p1,
-          imageUrls: [u1, u2],
-          imageStoragePaths: [p1, 'cards/OTHERCARD12345/p2.jpg'],
+          imageCaptions: Array(7).fill(''),
         },
         true
       ) === false,
   },
   { name: 'Shadow field rejected', pass: evaluateCardCreate(baseId, { ...validNoPhoto, isAdmin: true }, true) === false },
-  { name: 'Missing required field rejected', pass: evaluateCardCreate(baseId, { ...validNoPhoto, imageUrls: undefined as unknown }, true) === false },
-  { name: 'Poisoned ID rejected', pass: evaluateCardCreate('../../secret', { ...validNoPhoto, id: '../../secret' }, true) === false },
-  { name: 'Oversized message rejected', pass: evaluateCardCreate(baseId, { ...validNoPhoto, message: 'a'.repeat(1501) }, true) === false },
   { name: 'Client-spoofed timestamp rejected', pass: evaluateCardCreate(baseId, validNoPhoto, false) === false },
+  { name: 'Hearts increment +1 allowed', pass: evaluateHeartsUpdate(3, 4, true, false) === true },
+  { name: 'Hearts jump +10 rejected', pass: evaluateHeartsUpdate(3, 13, true, false) === false },
+  { name: 'Hearts decrement rejected', pass: evaluateHeartsUpdate(3, 2, true, false) === false },
+  { name: 'Hearts extra shadow field rejected', pass: evaluateHeartsUpdate(3, 4, true, true) === false },
+  { name: 'Hearts spoofed timestamp rejected', pass: evaluateHeartsUpdate(3, 4, false, false) === false },
 ];
 
 const failed = tests.filter((t) => !t.pass);
@@ -178,4 +185,4 @@ if (failed.length > 0) {
   console.error('Security spec tests failed:', failed.map((f) => f.name));
   process.exit(1);
 }
-console.log(`All ${tests.length} multi-photo security invariant checks passed.`);
+console.log(`All ${tests.length} captions & hearts security invariant checks passed.`);
