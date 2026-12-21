@@ -118,24 +118,18 @@
             </div>
 
             <div class="field-group">
-              <span class="field-label">Ảnh kỷ niệm cá nhân (tùy chọn)</span>
+              <div class="photo-uploader-header">
+                <span class="field-label" style="margin: 0">Ảnh kỷ niệm cá nhân (tối đa 6 ảnh)</span>
+                <span id="photo-counter" class="field-counter">0/6 ảnh</span>
+              </div>
 
               <label id="photo-dropzone" class="photo-uploader">
-                <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" />
-                <p class="photo-uploader__title">Chọn ảnh từ máy hoặc kéo thả vào đây</p>
-                <p class="photo-uploader__sub">Hỗ trợ JPG, PNG, WebP · Tối đa 5 MB · Tự động tối ưu trước khi tải lên Firebase Storage</p>
+                <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+                <p class="photo-uploader__title">Chọn một hoặc nhiều ảnh từ máy, hoặc kéo thả vào đây</p>
+                <p class="photo-uploader__sub">Hỗ trợ JPG, PNG, WebP · Tối đa 6 ảnh, 5 MB mỗi ảnh · Tự động tối ưu trước khi tải lên</p>
               </label>
 
-              <div id="photo-selected" class="photo-selected is-hidden">
-                <div class="photo-selected__info">
-                  <img id="photo-thumb" class="photo-selected__thumb" alt="Ảnh đã chọn" />
-                  <div class="photo-selected__meta">
-                    <p id="photo-name" class="photo-selected__name"></p>
-                    <p id="photo-size" class="photo-selected__size"></p>
-                  </div>
-                </div>
-                <button id="remove-photo-btn" type="button" class="btn btn-ghost btn-sm">Gỡ ảnh</button>
-              </div>
+              <div id="photo-grid" class="photo-grid is-hidden" aria-label="Danh sách ảnh đã chọn"></div>
 
               <p id="photo-error" class="field-error is-hidden" role="alert"></p>
             </div>

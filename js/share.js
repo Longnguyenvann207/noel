@@ -10,7 +10,7 @@ import {
   copyToClipboard,
   showToast,
 } from './config.js';
-import { getTemplateById, getMusicLabel } from './templates.js';
+import { getTemplateById, getMusicLabel, getCardPhotos } from './templates.js';
 import { renderQrToCanvas, downloadQrPng } from './qr.js';
 import { getCardById, testConnection } from './firebase-service.js';
 
@@ -40,6 +40,7 @@ const summaryTemplate = document.getElementById('summary-template');
 const summaryMusic = document.getElementById('summary-music');
 const summaryCreated = document.getElementById('summary-created');
 const summaryId = document.getElementById('summary-id');
+const summaryPhotos = document.getElementById('summary-photos');
 
 function showError(message) {
   loadingState.classList.add('is-hidden');
@@ -71,6 +72,7 @@ async function init() {
 
   const cardUrl = buildCardUrl(cardId);
   const template = getTemplateById(card.templateId);
+  const photoCount = getCardPhotos(card).length;
 
   // Fill summary
   summaryRecipient.textContent = card.recipientName;
@@ -79,6 +81,9 @@ async function init() {
   summaryMusic.textContent = getMusicLabel(card.musicTrack);
   summaryCreated.textContent = formatVietnameseDate(card.createdAt) || 'Vừa tạo xong';
   summaryId.textContent = cardId;
+  if (summaryPhotos) {
+    summaryPhotos.textContent = photoCount > 0 ? `${photoCount} ảnh kỷ niệm` : 'Không kèm ảnh';
+  }
 
   shareLinkInput.value = cardUrl;
   openCardLink.href = `./card.html?id=${encodeURIComponent(cardId)}`;

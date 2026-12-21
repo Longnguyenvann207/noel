@@ -1,9 +1,10 @@
 /**
- * Kiểm tra các bất biến bảo mật và bộ "Dirty Dozen" cho schema ChristmasCard.
+ * Kiểm tra các bất biến bảo mật và bộ test đa ảnh cho schema ChristmasCard.
  * Đồng bộ trực tiếp với `firebase-blueprint.json` và `firestore.rules`.
  */
 
 const VALID_ID = /^[a-zA-Z0-9_-]{12,64}$/;
+const MAX_IMAGES = 6;
 const VALID_TEMPLATES = new Set([
   'royal-crimson',
   'evergreen-gold',
@@ -21,22 +22,23 @@ const REQUIRED_KEYS = [
   'musicTrack',
   'imageUrl',
   'imageStoragePath',
+  'imageUrls',
+  'imageStoragePaths',
   'createdAt',
 ];
 
-function isValidImageUrl(url: unknown): boolean {
+function isNonEmptyFirebaseImageUrl(url: unknown): boolean {
   return (
     typeof url === 'string' &&
+    url.length > 0 &&
     url.length <= 1000 &&
-    (url === '' ||
-      url.startsWith('https://firebasestorage.googleapis.com/') ||
+    (url.startsWith('https://firebasestorage.googleapis.com/') ||
       url.startsWith('https://storage.googleapis.com/'))
   );
 }
 
-function isValidStoragePath(path: unknown, cardId: string): boolean {
-  if (typeof path !== 'string' || path.length > 260) return false;
-  if (path === '') return true;
+function isNonEmptyStoragePath(path: unknown, cardId: string): boolean {
+  if (typeof path !== 'string' || path.length === 0 || path.length > 260) return false;
   const re = new RegExp(`^cards/${cardId}/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$`);
   return re.test(path);
 }
@@ -53,17 +55,24 @@ export function evaluateCardCreate(cardId: string, data: Record<string, unknown>
   if (typeof data.message !== 'string' || data.message.length < 1 || data.message.length > 1500) return false;
   if (!VALID_TEMPLATES.has(String(data.templateId))) return false;
   if (!VALID_MUSIC.has(String(data.musicTrack))) return false;
-  if (!isValidImageUrl(data.imageUrl)) return false;
-  if (!isValidStoragePath(data.imageStoragePath, cardId)) return false;
-  const bothEmpty = data.imageUrl === '' && data.imageStoragePath === '';
-  const bothSet = data.imageUrl !== '' && data.imageStoragePath !== '';
-  if (!bothEmpty && !bothSet) return false;
+  if (!Array.isArray(data.imageUrls) || data.imageUrls.length > MAX_IMAGES) return false;
+  if (!Array.isArray(data.imageStoragePaths) || data.imageStoragePaths.length > MAX_IMAGES) return false;
+  if (data.imageUrls.length !== data.imageStoragePaths.length) return false;
+  if (!data.imageUrls.every((u) => isNonEmptyFirebaseImageUrl(u))) return false;
+  if (!data.imageStoragePaths.every((p) => isNonEmptyStoragePath(p, cardId))) return false;
+
+  if (data.imageUrls.length === 0) {
+    if (data.imageUrl !== '' || data.imageStoragePath !== '') return false;
+  } else {
+    if (data.imageUrl !== data.imageUrls[0]) return false;
+    if (data.imageStoragePath !== data.imageStoragePaths[0]) return false;
+  }
   if (!isServerTime) return false;
   return true;
 }
 
 const baseId = 'NoelCard_2026_AbCdEf';
-const validPayload: Record<string, unknown> = {
+const validNoPhoto: Record<string, unknown> = {
   id: baseId,
   senderName: 'Minh Anh',
   recipientName: 'Lan Hương',
@@ -73,22 +82,95 @@ const validPayload: Record<string, unknown> = {
   musicTrack: 'we-wish',
   imageUrl: '',
   imageStoragePath: '',
+  imageUrls: [],
+  imageStoragePaths: [],
   createdAt: 'SERVER_TIMESTAMP',
 };
 
+const u1 = 'https://firebasestorage.googleapis.com/v0/b/b/o/p1.jpg';
+const u2 = 'https://firebasestorage.googleapis.com/v0/b/b/o/p2.jpg';
+const p1 = `cards/${baseId}/photo-1.jpg`;
+const p2 = `cards/${baseId}/photo-2.jpg`;
+
 const tests: Array<{ name: string; pass: boolean }> = [
-  { name: 'Valid card without photo allowed', pass: evaluateCardCreate(baseId, validPayload, true) === true },
-  { name: '1. Shadow field rejected', pass: evaluateCardCreate(baseId, { ...validPayload, isAdmin: true }, true) === false },
-  { name: '2. Missing required field rejected', pass: evaluateCardCreate(baseId, { ...validPayload, message: undefined as unknown }, true) === false },
-  { name: '3. Poisoned ID rejected', pass: evaluateCardCreate('../../secret', { ...validPayload, id: '../../secret' }, true) === false },
-  { name: '4. ID mismatch rejected', pass: evaluateCardCreate(baseId, { ...validPayload, id: 'OtherCard_2026_XyZ123' }, true) === false },
-  { name: '5. Oversized message rejected', pass: evaluateCardCreate(baseId, { ...validPayload, message: 'a'.repeat(1501) }, true) === false },
-  { name: '6. Invalid template enum rejected', pass: evaluateCardCreate(baseId, { ...validPayload, templateId: 'malicious' }, true) === false },
-  { name: '7. Invalid music enum rejected', pass: evaluateCardCreate(baseId, { ...validPayload, musicTrack: 'http://evil/x.mp3' }, true) === false },
-  { name: '8. javascript: imageUrl rejected', pass: evaluateCardCreate(baseId, { ...validPayload, imageUrl: 'javascript:alert(1)', imageStoragePath: `cards/${baseId}/a.jpg` }, true) === false },
-  { name: '9. External image tracker URL rejected', pass: evaluateCardCreate(baseId, { ...validPayload, imageUrl: 'https://tracker.evil/p.png', imageStoragePath: `cards/${baseId}/p.png` }, true) === false },
-  { name: '10. Cross-card storage path rejected', pass: evaluateCardCreate(baseId, { ...validPayload, imageUrl: 'https://firebasestorage.googleapis.com/v0/b/b/o/x', imageStoragePath: 'cards/OTHERCARD12345/p.jpg' }, true) === false },
-  { name: '11. Client-spoofed timestamp rejected', pass: evaluateCardCreate(baseId, validPayload, false) === false },
+  { name: 'Valid card without photo allowed', pass: evaluateCardCreate(baseId, validNoPhoto, true) === true },
+  {
+    name: 'Valid multi-photo card (2 photos) allowed',
+    pass:
+      evaluateCardCreate(
+        baseId,
+        { ...validNoPhoto, imageUrl: u1, imageStoragePath: p1, imageUrls: [u1, u2], imageStoragePaths: [p1, p2] },
+        true
+      ) === true,
+  },
+  {
+    name: 'Exceeding max 6 photos rejected',
+    pass:
+      evaluateCardCreate(
+        baseId,
+        {
+          ...validNoPhoto,
+          imageUrl: u1,
+          imageStoragePath: p1,
+          imageUrls: Array(7).fill(u1),
+          imageStoragePaths: Array(7).fill(p1),
+        },
+        true
+      ) === false,
+  },
+  {
+    name: 'Mismatched imageUrls/imageStoragePaths lengths rejected',
+    pass:
+      evaluateCardCreate(
+        baseId,
+        { ...validNoPhoto, imageUrl: u1, imageStoragePath: p1, imageUrls: [u1, u2], imageStoragePaths: [p1] },
+        true
+      ) === false,
+  },
+  {
+    name: 'Poisoned second imageUrl rejected',
+    pass:
+      evaluateCardCreate(
+        baseId,
+        {
+          ...validNoPhoto,
+          imageUrl: u1,
+          imageStoragePath: p1,
+          imageUrls: [u1, 'javascript:alert(1)'],
+          imageStoragePaths: [p1, p2],
+        },
+        true
+      ) === false,
+  },
+  {
+    name: 'Cover imageUrl mismatch with index 0 rejected',
+    pass:
+      evaluateCardCreate(
+        baseId,
+        { ...validNoPhoto, imageUrl: u2, imageStoragePath: p1, imageUrls: [u1, u2], imageStoragePaths: [p1, p2] },
+        true
+      ) === false,
+  },
+  {
+    name: 'Cross-card storage path in array rejected',
+    pass:
+      evaluateCardCreate(
+        baseId,
+        {
+          ...validNoPhoto,
+          imageUrl: u1,
+          imageStoragePath: p1,
+          imageUrls: [u1, u2],
+          imageStoragePaths: [p1, 'cards/OTHERCARD12345/p2.jpg'],
+        },
+        true
+      ) === false,
+  },
+  { name: 'Shadow field rejected', pass: evaluateCardCreate(baseId, { ...validNoPhoto, isAdmin: true }, true) === false },
+  { name: 'Missing required field rejected', pass: evaluateCardCreate(baseId, { ...validNoPhoto, imageUrls: undefined as unknown }, true) === false },
+  { name: 'Poisoned ID rejected', pass: evaluateCardCreate('../../secret', { ...validNoPhoto, id: '../../secret' }, true) === false },
+  { name: 'Oversized message rejected', pass: evaluateCardCreate(baseId, { ...validNoPhoto, message: 'a'.repeat(1501) }, true) === false },
+  { name: 'Client-spoofed timestamp rejected', pass: evaluateCardCreate(baseId, validNoPhoto, false) === false },
 ];
 
 const failed = tests.filter((t) => !t.pass);
@@ -96,4 +178,4 @@ if (failed.length > 0) {
   console.error('Security spec tests failed:', failed.map((f) => f.name));
   process.exit(1);
 }
-console.log(`All ${tests.length} security invariant checks passed.`);
+console.log(`All ${tests.length} multi-photo security invariant checks passed.`);

@@ -111,7 +111,7 @@ async function init() {
   envelopeRecipient.textContent = `Gửi tặng ${card.recipientName}`;
   envelopeSender.textContent = `Từ ${card.senderName}`;
 
-  renderGreetingCard(revealedCardWrap, card);
+  renderGreetingCard(revealedCardWrap, card, { enableLightbox: true });
 
   const formattedDate = formatVietnameseDate(card.createdAt);
   if (formattedDate) {

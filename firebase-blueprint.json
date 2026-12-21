@@ -2,7 +2,7 @@
   "entities": {
     "ChristmasCard": {
       "title": "ChristmasCard",
-      "description": "Một thiệp Giáng Sinh online được chia sẻ qua link duy nhất và mã QR.",
+      "description": "Một thiệp Giáng Sinh online được chia sẻ qua link duy nhất và mã QR (hỗ trợ tối đa 6 ảnh).",
       "type": "object",
       "properties": {
         "id": {
@@ -58,15 +58,23 @@
         },
         "imageUrl": {
           "type": "string",
-          "description": "URL tải ảnh từ Firebase Storage (hoặc rỗng nếu không đính kèm ảnh).",
+          "description": "URL ảnh bìa (phần tử đầu tiên của imageUrls, hoặc rỗng nếu không có ảnh).",
           "minLength": 0,
           "maxLength": 1000
         },
         "imageStoragePath": {
           "type": "string",
-          "description": "Đường dẫn file ảnh trên Firebase Storage (hoặc rỗng nếu không đính kèm ảnh).",
+          "description": "Đường dẫn Storage của ảnh bìa (phần tử đầu tiên của imageStoragePaths).",
           "minLength": 0,
           "maxLength": 260
+        },
+        "imageUrls": {
+          "type": "array",
+          "description": "Danh sách URL ảnh từ Firebase Storage (tối đa 6 ảnh)."
+        },
+        "imageStoragePaths": {
+          "type": "array",
+          "description": "Danh sách đường dẫn file ảnh trên Firebase Storage tương ứng (tối đa 6 ảnh)."
         },
         "createdAt": {
           "type": "string",
@@ -84,6 +92,8 @@
         "musicTrack",
         "imageUrl",
         "imageStoragePath",
+        "imageUrls",
+        "imageStoragePaths",
         "createdAt"
       ]
     }

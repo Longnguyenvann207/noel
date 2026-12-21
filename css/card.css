@@ -210,8 +210,9 @@
   line-height: 1.65;
 }
 
-.revealed-card-wrap .greeting-card__photo-wrap {
-  max-width: 310px;
+.revealed-card-wrap .greeting-card__photo-wrap,
+.revealed-card-wrap .card-carousel {
+  max-width: 340px;
 }
 
 .revealed-card-wrap .greeting-card__frame {

@@ -39,23 +39,52 @@ service cloud.firestore {
         ];
     }
 
-    function isValidImageUrl(url) {
+    function isNonEmptyFirebaseImageUrl(url) {
       return url is string
+        && url.size() > 0
         && url.size() <= 1000
         && (
-          url == ''
-          || url.matches('^https://firebasestorage\\.googleapis\\.com/.*')
+          url.matches('^https://firebasestorage\\.googleapis\\.com/.*')
           || url.matches('^https://storage\\.googleapis\\.com/.*')
         );
     }
 
-    function isValidStoragePath(path, cardId) {
+    function isValidImageUrl(url) {
+      return url is string && (url == '' || isNonEmptyFirebaseImageUrl(url));
+    }
+
+    function isNonEmptyStoragePath(path, cardId) {
       return path is string
+        && path.size() > 0
         && path.size() <= 260
-        && (
-          path == ''
-          || path.matches('^cards/' + cardId + '/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$')
-        );
+        && path.matches('^cards/' + cardId + '/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$');
+    }
+
+    function isValidStoragePath(path, cardId) {
+      return path is string && (path == '' || isNonEmptyStoragePath(path, cardId));
+    }
+
+    // Total array guarding: verify every slot up to max 6 items
+    function isValidImageUrlList(urls) {
+      return urls is list
+        && urls.size() <= 6
+        && (urls.size() < 1 || isNonEmptyFirebaseImageUrl(urls[0]))
+        && (urls.size() < 2 || isNonEmptyFirebaseImageUrl(urls[1]))
+        && (urls.size() < 3 || isNonEmptyFirebaseImageUrl(urls[2]))
+        && (urls.size() < 4 || isNonEmptyFirebaseImageUrl(urls[3]))
+        && (urls.size() < 5 || isNonEmptyFirebaseImageUrl(urls[4]))
+        && (urls.size() < 6 || isNonEmptyFirebaseImageUrl(urls[5]));
+    }
+
+    function isValidStoragePathList(paths, cardId) {
+      return paths is list
+        && paths.size() <= 6
+        && (paths.size() < 1 || isNonEmptyStoragePath(paths[0], cardId))
+        && (paths.size() < 2 || isNonEmptyStoragePath(paths[1], cardId))
+        && (paths.size() < 3 || isNonEmptyStoragePath(paths[2], cardId))
+        && (paths.size() < 4 || isNonEmptyStoragePath(paths[3], cardId))
+        && (paths.size() < 5 || isNonEmptyStoragePath(paths[4], cardId))
+        && (paths.size() < 6 || isNonEmptyStoragePath(paths[5], cardId));
     }
 
     function isValidCardCreate(data, cardId) {
@@ -69,6 +98,8 @@ service cloud.firestore {
           'musicTrack',
           'imageUrl',
           'imageStoragePath',
+          'imageUrls',
+          'imageStoragePaths',
           'createdAt'
         ])
         && data.keys().hasOnly([
@@ -81,6 +112,8 @@ service cloud.firestore {
           'musicTrack',
           'imageUrl',
           'imageStoragePath',
+          'imageUrls',
+          'imageStoragePaths',
           'createdAt'
         ])
         && data.id is string
@@ -100,9 +133,16 @@ service cloud.firestore {
         && isValidMusicTrack(data.musicTrack)
         && isValidImageUrl(data.imageUrl)
         && isValidStoragePath(data.imageStoragePath, cardId)
+        && isValidImageUrlList(data.imageUrls)
+        && isValidStoragePathList(data.imageStoragePaths, cardId)
+        && data.imageUrls.size() == data.imageStoragePaths.size()
         && (
-          (data.imageUrl == '' && data.imageStoragePath == '')
-          || (data.imageUrl != '' && data.imageStoragePath != '')
+          (data.imageUrls.size() == 0 && data.imageUrl == '' && data.imageStoragePath == '')
+          || (
+            data.imageUrls.size() > 0
+            && data.imageUrl == data.imageUrls[0]
+            && data.imageStoragePath == data.imageStoragePaths[0]
+          )
         )
         && data.createdAt is timestamp
         && data.createdAt == request.time;

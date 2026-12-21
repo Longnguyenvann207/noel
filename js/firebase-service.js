@@ -18,7 +18,7 @@ import {
   getDownloadURL,
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-storage.js';
 import { firebaseConfig } from '../firebase-config.js';
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, isValidCardId } from './config.js';
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_CARD_IMAGES, isValidCardId } from './config.js';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
@@ -146,16 +146,16 @@ export function optimizeImageForUpload(file) {
 }
 
 /**
- * Tải ảnh cá nhân lên Firebase Storage theo đường dẫn /cards/{cardId}/{fileName}.
+ * Tải một ảnh cá nhân lên Firebase Storage theo đường dẫn /cards/{cardId}/{fileName}.
  */
-export async function uploadCardImage(cardId, file) {
+export async function uploadCardImage(cardId, file, index = 0) {
   const check = validateImageFile(file);
   if (!check.valid) {
     throw new Error(check.message);
   }
   const optimized = await optimizeImageForUpload(file);
   const ext = getSafeExtension(optimized.type || file.type);
-  const storagePath = `cards/${cardId}/photo-${Date.now()}.${ext}`;
+  const storagePath = `cards/${cardId}/photo-${index + 1}-${Date.now()}.${ext}`;
   const fileRef = ref(storage, storagePath);
 
   await uploadBytes(fileRef, optimized, {
@@ -164,6 +164,31 @@ export async function uploadCardImage(cardId, file) {
   });
   const imageUrl = await getDownloadURL(fileRef);
   return { imageUrl, imageStoragePath: storagePath };
+}
+
+/**
+ * Tải nhiều ảnh (tối đa MAX_CARD_IMAGES) lên Firebase Storage theo thứ tự, báo tiến trình qua onProgress.
+ */
+export async function uploadCardImages(cardId, files, onProgress) {
+  const list = Array.from(files || []).slice(0, MAX_CARD_IMAGES);
+  const imageUrls = [];
+  const imageStoragePaths = [];
+
+  for (let i = 0; i < list.length; i++) {
+    if (typeof onProgress === 'function') {
+      onProgress(i + 1, list.length);
+    }
+    const uploaded = await uploadCardImage(cardId, list[i], i);
+    imageUrls.push(uploaded.imageUrl);
+    imageStoragePaths.push(uploaded.imageStoragePath);
+  }
+
+  return {
+    imageUrls,
+    imageStoragePaths,
+    imageUrl: imageUrls[0] || '',
+    imageStoragePath: imageStoragePaths[0] || '',
+  };
 }
 
 /**
@@ -188,7 +213,7 @@ export function sanitizeCardInput(input) {
 }
 
 /**
- * Lưu thiệp mới lên Firebase Firestore theo cardId duy nhất.
+ * Lưu thiệp mới (hỗ trợ tối đa 6 ảnh) lên Firebase Firestore theo cardId duy nhất.
  */
 export async function saveCardToFirestore(cardId, data) {
   if (!isValidCardId(cardId)) {
@@ -196,6 +221,21 @@ export async function saveCardToFirestore(cardId, data) {
   }
   const clean = sanitizeCardInput(data);
   const path = `cards/${cardId}`;
+  const rawUrls = Array.isArray(data.imageUrls)
+    ? data.imageUrls.filter((u) => typeof u === 'string' && u).slice(0, MAX_CARD_IMAGES)
+    : data.imageUrl
+      ? [String(data.imageUrl).slice(0, 1000)]
+      : [];
+  const rawPaths = Array.isArray(data.imageStoragePaths)
+    ? data.imageStoragePaths.filter((p) => typeof p === 'string' && p).slice(0, MAX_CARD_IMAGES)
+    : data.imageStoragePath
+      ? [String(data.imageStoragePath).slice(0, 260)]
+      : [];
+
+  const pairedLen = Math.min(rawUrls.length, rawPaths.length);
+  const imageUrls = rawUrls.slice(0, pairedLen).map((u) => String(u).slice(0, 1000));
+  const imageStoragePaths = rawPaths.slice(0, pairedLen).map((p) => String(p).slice(0, 260));
+
   const payload = {
     id: cardId,
     senderName: clean.senderName,
@@ -204,8 +244,10 @@ export async function saveCardToFirestore(cardId, data) {
     message: clean.message,
     templateId: clean.templateId,
     musicTrack: clean.musicTrack,
-    imageUrl: data.imageUrl ? String(data.imageUrl).slice(0, 1000) : '',
-    imageStoragePath: data.imageStoragePath ? String(data.imageStoragePath).slice(0, 260) : '',
+    imageUrl: imageUrls[0] || '',
+    imageStoragePath: imageStoragePaths[0] || '',
+    imageUrls,
+    imageStoragePaths,
     createdAt: serverTimestamp(),
   };
 

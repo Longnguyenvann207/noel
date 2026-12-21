@@ -1,5 +1,5 @@
 /**
- * Danh mục mẫu thiệp Giáng Sinh, gợi ý lời chúc và hàm render thẻ thiệp an toàn (chống XSS).
+ * Danh mục mẫu thiệp Giáng Sinh, gợi ý lời chúc và hàm render thẻ thiệp đa ảnh an toàn (chống XSS).
  */
 
 export const CARD_TEMPLATES = [
@@ -84,6 +84,20 @@ export function getMusicLabel(id) {
   return found ? found.label : MUSIC_TRACKS[0].label;
 }
 
+/**
+ * Chuẩn hóa danh sách ảnh từ thiệp mới (imageUrls) hoặc thiệp cũ (imageUrl đơn).
+ */
+export function getCardPhotos(data) {
+  if (!data) return [];
+  if (Array.isArray(data.imageUrls) && data.imageUrls.length > 0) {
+    return data.imageUrls.filter((u) => typeof u === 'string' && u.trim() !== '');
+  }
+  if (typeof data.imageUrl === 'string' && data.imageUrl.trim() !== '') {
+    return [data.imageUrl.trim()];
+  }
+  return [];
+}
+
 function createOrnamentSvg() {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -107,9 +121,200 @@ function createOrnamentSvg() {
 }
 
 /**
+ * Mở hộp xem ảnh toàn màn hình (lightbox) hỗ trợ chuyển ảnh trước/sau và phím Esc.
+ */
+export function openPhotoLightbox(photos, startIndex = 0, senderName = '') {
+  if (!Array.isArray(photos) || photos.length === 0) return;
+
+  let index = Math.max(0, Math.min(startIndex, photos.length - 1));
+  const overlay = document.createElement('div');
+  overlay.className = 'lightbox';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Xem ảnh kỷ niệm');
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'lightbox__close';
+  closeBtn.setAttribute('aria-label', 'Đóng xem ảnh');
+  closeBtn.textContent = '×';
+
+  const imgWrap = document.createElement('div');
+  imgWrap.className = 'lightbox__img-wrap';
+
+  const img = document.createElement('img');
+  img.className = 'lightbox__img';
+  img.referrerPolicy = 'no-referrer';
+  imgWrap.appendChild(img);
+
+  const bar = document.createElement('div');
+  bar.className = 'lightbox__bar';
+
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'btn btn-secondary btn-sm';
+  prevBtn.textContent = 'Ảnh trước';
+
+  const counter = document.createElement('span');
+  counter.style.fontFamily = 'var(--font-mono)';
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'btn btn-secondary btn-sm';
+  nextBtn.textContent = 'Ảnh sau';
+
+  const update = () => {
+    img.src = photos[index];
+    img.alt = `Ảnh kỷ niệm ${index + 1} từ ${senderName || 'người gửi'}`;
+    counter.textContent = `${index + 1} / ${photos.length}`;
+  };
+
+  const cleanup = () => {
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+  };
+
+  const onKey = (e) => {
+    if (e.key === 'Escape') cleanup();
+    if (photos.length > 1 && e.key === 'ArrowLeft') {
+      index = (index - 1 + photos.length) % photos.length;
+      update();
+    }
+    if (photos.length > 1 && e.key === 'ArrowRight') {
+      index = (index + 1) % photos.length;
+      update();
+    }
+  };
+
+  closeBtn.addEventListener('click', cleanup);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) cleanup();
+  });
+
+  if (photos.length > 1) {
+    prevBtn.addEventListener('click', () => {
+      index = (index - 1 + photos.length) % photos.length;
+      update();
+    });
+    nextBtn.addEventListener('click', () => {
+      index = (index + 1) % photos.length;
+      update();
+    });
+    bar.append(prevBtn, counter, nextBtn);
+  } else {
+    bar.append(counter);
+  }
+
+  overlay.append(closeBtn, imgWrap, bar);
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(overlay);
+  update();
+  closeBtn.focus();
+}
+
+function createPhotoCarousel(photos, senderText, enableLightbox) {
+  const wrap = document.createElement('div');
+  wrap.className = 'card-carousel';
+
+  const viewport = document.createElement('div');
+  viewport.className = 'card-carousel__viewport';
+
+  const track = document.createElement('div');
+  track.className = 'card-carousel__track';
+
+  photos.forEach((url, idx) => {
+    const slide = document.createElement('div');
+    slide.className = 'card-carousel__slide';
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = `Ảnh kỷ niệm ${idx + 1} từ ${senderText}`;
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => {
+      slide.style.background = 'rgba(19, 45, 36, 0.8)';
+      img.style.display = 'none';
+    });
+    if (enableLightbox) {
+      slide.addEventListener('click', () => openPhotoLightbox(photos, idx, senderText));
+    }
+    slide.appendChild(img);
+    track.appendChild(slide);
+  });
+
+  const counter = document.createElement('span');
+  counter.className = 'card-carousel__counter';
+
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'card-carousel__nav card-carousel__nav--prev';
+  prevBtn.setAttribute('aria-label', 'Ảnh trước');
+  prevBtn.textContent = '‹';
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'card-carousel__nav card-carousel__nav--next';
+  nextBtn.setAttribute('aria-label', 'Ảnh tiếp theo');
+  nextBtn.textContent = '›';
+
+  const dotsWrap = document.createElement('div');
+  dotsWrap.className = 'card-carousel__dots';
+
+  let current = 0;
+  const dotButtons = photos.map((_, idx) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'card-carousel__dot';
+    dot.setAttribute('aria-label', `Xem ảnh ${idx + 1}`);
+    dot.addEventListener('click', () => goTo(idx));
+    dotsWrap.appendChild(dot);
+    return dot;
+  });
+
+  function goTo(nextIdx) {
+    current = (nextIdx + photos.length) % photos.length;
+    track.style.transform = `translate3d(-${current * 100}%, 0, 0)`;
+    counter.textContent = `${current + 1} / ${photos.length}`;
+    dotButtons.forEach((d, i) => d.classList.toggle('is-active', i === current));
+  }
+
+  prevBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    goTo(current - 1);
+  });
+  nextBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    goTo(current + 1);
+  });
+
+  // Touch swipe support on mobile
+  let startX = 0;
+  viewport.addEventListener(
+    'touchstart',
+    (e) => {
+      startX = e.touches[0].clientX;
+    },
+    { passive: true }
+  );
+  viewport.addEventListener(
+    'touchend',
+    (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 40) {
+        goTo(dx < 0 ? current + 1 : current - 1);
+      }
+    },
+    { passive: true }
+  );
+
+  viewport.append(track, counter, prevBtn, nextBtn);
+  wrap.append(viewport, dotsWrap);
+  goTo(0);
+  return wrap;
+}
+
+/**
  * Render thẻ thiệp Giáng Sinh hoàn toàn bằng DOM API + textContent (zero innerHTML XSS).
  */
-export function renderGreetingCard(container, data) {
+export function renderGreetingCard(container, data, options = {}) {
   const template = getTemplateById(data.templateId);
   const titleText = (data.title || '').trim() || template.sampleTitle;
   const recipientText = (data.recipientName || '').trim() || 'Người thương';
@@ -117,6 +322,8 @@ export function renderGreetingCard(container, data) {
   const messageText =
     (data.message || '').trim() ||
     'Chúc bạn một mùa Giáng Sinh ấm áp, bình an và thật nhiều ánh đèn lung linh bên người thương.';
+  const photos = getCardPhotos(data);
+  const enableLightbox = Boolean(options.enableLightbox);
 
   const card = document.createElement('article');
   card.className = 'greeting-card';
@@ -155,21 +362,26 @@ export function renderGreetingCard(container, data) {
   headingGroup.append(eyebrow, titleEl, recipientEl);
   frame.appendChild(headingGroup);
 
-  if (data.imageUrl) {
+  if (photos.length === 1) {
     const photoWrap = document.createElement('div');
-    photoWrap.className = 'greeting-card__photo-wrap';
+    photoWrap.className = `greeting-card__photo-wrap${enableLightbox ? ' greeting-card__photo-wrap--interactive' : ''}`;
 
     const photoImg = document.createElement('img');
     photoImg.className = 'greeting-card__photo';
-    photoImg.src = data.imageUrl;
+    photoImg.src = photos[0];
     photoImg.alt = `Ảnh kỷ niệm từ ${senderText}`;
     photoImg.referrerPolicy = 'no-referrer';
     photoImg.addEventListener('error', () => {
       photoWrap.style.display = 'none';
     });
+    if (enableLightbox) {
+      photoWrap.addEventListener('click', () => openPhotoLightbox(photos, 0, senderText));
+    }
 
     photoWrap.appendChild(photoImg);
     frame.appendChild(photoWrap);
+  } else if (photos.length > 1) {
+    frame.appendChild(createPhotoCarousel(photos, senderText, enableLightbox));
   } else {
     frame.appendChild(createOrnamentSvg());
   }

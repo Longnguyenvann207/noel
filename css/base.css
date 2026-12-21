@@ -735,6 +735,186 @@ select {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+
+.greeting-card__photo-wrap--interactive {
+  cursor: zoom-in;
+}
+
+/* Multi-photo carousel inside greeting card */
+.card-carousel {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.card-carousel__viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(239, 208, 146, 0.55);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  background: rgba(8, 18, 14, 0.6);
+  touch-action: pan-y;
+}
+
+.card-carousel__track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 320ms var(--ease-settle);
+}
+
+.card-carousel__slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+
+.card-carousel__slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-carousel__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(239, 208, 146, 0.55);
+  background: rgba(7, 18, 14, 0.72);
+  color: var(--gold-bright);
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3;
+  transition: background-color 160ms var(--ease-settle), transform 160ms var(--ease-settle);
+}
+
+.card-carousel__nav:hover {
+  background: rgba(143, 29, 40, 0.85);
+}
+
+.card-carousel__nav--prev {
+  left: 8px;
+}
+
+.card-carousel__nav--next {
+  right: 8px;
+}
+
+.card-carousel__counter {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(7, 18, 14, 0.72);
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.card-carousel__dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.card-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 208, 146, 0.65);
+  background: transparent;
+  cursor: pointer;
+  transition: width 200ms var(--ease-settle), background-color 200ms var(--ease-settle);
+}
+
+.card-carousel__dot.is-active {
+  width: 22px;
+  background: var(--gold-bright);
+}
+
+/* Fullscreen Photo Lightbox */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(4, 10, 8, 0.94);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  gap: 16px;
+}
+
+.lightbox__img-wrap {
+  position: relative;
+  max-width: min(92vw, 980px);
+  max-height: 76vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox__img {
+  max-width: 100%;
+  max-height: 76vh;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-soft);
+  object-fit: contain;
+}
+
+.lightbox__bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.lightbox__close {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: rgba(14, 34, 27, 0.9);
+  color: var(--gold-bright);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lightbox__close:hover {
+  background: rgba(143, 29, 40, 0.85);
 }
 
 .greeting-card__ornament {
