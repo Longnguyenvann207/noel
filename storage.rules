@@ -1,0 +1,39 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Default deny everything
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 12
+        && id.size() <= 64
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidFileName(fileName) {
+      return fileName is string
+        && fileName.size() >= 5
+        && fileName.size() <= 120
+        && fileName.matches('^[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$');
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('^image/(jpeg|png|webp)$');
+    }
+
+    // Public Christmas card images: read by exact path, create-only up to 5 MB, no overwrite/delete.
+    match /cards/{cardId}/{fileName} {
+      allow read: if isValidId(cardId) && isValidFileName(fileName);
+      allow create: if isValidId(cardId) && isValidFileName(fileName) && isValidImageUpload();
+      allow update, delete: if false;
+    }
+  }
+}

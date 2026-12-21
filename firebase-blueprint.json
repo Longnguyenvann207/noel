@@ -1,0 +1,99 @@
+{
+  "entities": {
+    "ChristmasCard": {
+      "title": "ChristmasCard",
+      "description": "Một thiệp Giáng Sinh online được chia sẻ qua link duy nhất và mã QR.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Mã định danh duy nhất không dễ đoán của thiệp.",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Tên người gửi thiệp.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Tên người nhận thiệp.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "description": "Tiêu đề ngắn hiển thị trên mặt thiệp.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "description": "Nội dung lời chúc Giáng Sinh.",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "templateId": {
+          "type": "string",
+          "description": "Mã mẫu giao diện thiệp đã chọn.",
+          "enum": [
+            "royal-crimson",
+            "evergreen-gold",
+            "winter-ivory",
+            "candlelight-velvet"
+          ]
+        },
+        "musicTrack": {
+          "type": "string",
+          "description": "Giai điệu Giáng Sinh phát khi mở thiệp.",
+          "enum": [
+            "we-wish",
+            "jingle-bells",
+            "silent-night",
+            "none"
+          ]
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL tải ảnh từ Firebase Storage (hoặc rỗng nếu không đính kèm ảnh).",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "imageStoragePath": {
+          "type": "string",
+          "description": "Đường dẫn file ảnh trên Firebase Storage (hoặc rỗng nếu không đính kèm ảnh).",
+          "minLength": 0,
+          "maxLength": 260
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm máy chủ tạo thiệp (Firestore serverTimestamp)."
+        }
+      },
+      "required": [
+        "id",
+        "senderName",
+        "recipientName",
+        "title",
+        "message",
+        "templateId",
+        "musicTrack",
+        "imageUrl",
+        "imageStoragePath",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/cards/{cardId}": {
+      "schema": {
+        "$ref": "#/entities/ChristmasCard"
+      },
+      "description": "Lưu trữ công khai theo ID duy nhất (chỉ cho phép get theo ID và create hợp lệ, cấm list/update/delete) để người nhận xem thiệp không cần đăng nhập."
+    }
+  }
+}

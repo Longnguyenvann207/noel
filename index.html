@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Noël D'Or — Thiệp Giáng Sinh Online</title>
+    <meta
+      name="description"
+      content="Website tạo và gửi thiệp Giáng Sinh online lãng mạn với cây thông Noel, đèn vàng lung linh, tuyết rơi, Firebase Firestore & Storage, mã QR sắc nét và chia sẻ nhanh trên GitHub Pages."
+    />
+    <meta property="og:title" content="Noël D'Or — Thiệp Giáng Sinh Online" />
+    <meta
+      property="og:description"
+      content="Website tạo và gửi thiệp Giáng Sinh online lãng mạn với cây thông Noel, đèn vàng lung linh, tuyết rơi, mã QR sắc nét và chia sẻ nhanh."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/home.css" />
+  </head>
+  <body>
+    <div class="snow-layer" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="./index.html" class="brand-wordmark">Noël D'Or</a>
+
+        <nav class="site-nav" aria-label="Điều hướng chính">
+          <a href="./index.html" class="nav-link is-active">Trang chủ</a>
+          <a href="#mau-thiep" class="nav-link">Mẫu thiệp</a>
+          <a href="#cach-tao" class="nav-link">Cách gửi</a>
+          <a href="./create.html" class="nav-link">Tạo thiệp</a>
+        </nav>
+
+        <div class="header-action">
+          <a href="./create.html" class="btn btn-primary btn-sm">Tạo thiệp ngay</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="fairy-lights" aria-hidden="true"></div>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="hero-frame">
+            <img
+              src="./assets/images/hero-christmas-tree.jpg"
+              alt="Cây thông Noel rực rỡ đèn vàng, quả châu và hộp quà đỏ xanh trong không gian mùa đông lãng mạn"
+              class="hero-media"
+              referrerpolicy="no-referrer"
+            />
+            <div class="hero-scrim" aria-hidden="true"></div>
+
+            <div class="hero-content">
+              <p class="hero-kicker">Mùa Giáng Sinh 2026</p>
+              <h1 class="display-title hero-title">Gửi trọn yêu thương qua tấm thiệp ánh vàng</h1>
+              <p class="hero-desc">
+                Tạo thiệp Giáng Sinh online kèm ảnh kỷ niệm, lời chúc riêng tư và giai điệu hộp nhạc
+                dịu nhẹ. Lưu trực tuyến, nhận ngay đường dẫn riêng và mã QR để trao tận tay người thương.
+              </p>
+              <div class="hero-actions">
+                <a href="./create.html" class="btn btn-primary">Bắt đầu thiết kế thiệp</a>
+                <a href="#mau-thiep" class="hero-link">Xem 4 mẫu thiệp</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="story-strip">
+            <div class="story-item">
+              <h2>Không cần đăng nhập</h2>
+              <p>Người gửi tạo thiệp tức thì, người nhận mở link hoặc quét mã QR xem ngay trên điện thoại.</p>
+            </div>
+            <div class="story-item">
+              <h2>Lưu trữ trực tuyến an toàn</h2>
+              <p>Nội dung thiệp lưu trên Firebase Firestore, ảnh kỷ niệm lưu trực tiếp trên Firebase Storage.</p>
+            </div>
+            <div class="story-item">
+              <h2>Mã QR &amp; chia sẻ một chạm</h2>
+              <p>Xuất ảnh QR PNG trang trí sẵn khung Noel vàng ánh kim, gửi nhanh qua Zalo, Facebook và Messenger.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="mau-thiep" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <p class="section-kicker">Bộ sưu tập Giáng Sinh</p>
+              <h2 class="section-heading">Chọn phong cách thiệp của bạn</h2>
+              <p class="section-subtitle">
+                Mỗi mẫu được phối màu đỏ nhung, xanh thông và vàng ánh kim để tôn lên bức ảnh cùng lời chúc chân thành nhất.
+              </p>
+            </div>
+            <a href="./create.html" class="btn btn-secondary btn-sm">Tự chọn trong trình tạo</a>
+          </div>
+
+          <div id="template-grid" class="template-grid"></div>
+        </div>
+      </section>
+
+      <section id="cach-tao" class="section">
+        <div class="container">
+          <div class="steps-layout">
+            <div>
+              <p class="section-kicker">Quy trình đơn giản</p>
+              <h2 class="section-heading">Từ lời chúc đến khoảnh khắc mở thiệp</h2>
+              <p class="section-subtitle" style="margin-bottom: 24px">
+                Mọi thiệp đều có mã định danh riêng biệt trên đường dẫn dạng card.html?id=CARD_ID, hoạt động mượt mà trên GitHub Pages.
+              </p>
+
+              <div class="steps-list">
+                <div class="step-row">
+                  <span class="step-num">01</span>
+                  <div>
+                    <h3>Thiết kế &amp; tải ảnh cá nhân</h3>
+                    <p>Nhập tên người gửi, người nhận, chọn mẫu thiệp, viết lời chúc và đính kèm bức ảnh đẹp nhất (JPG, PNG, WebP tối đa 5 MB).</p>
+                  </div>
+                </div>
+                <div class="step-row">
+                  <span class="step-num">02</span>
+                  <div>
+                    <h3>Lưu lên Firebase &amp; tạo mã QR</h3>
+                    <p>Dữ liệu và hình ảnh được lưu trữ trực tuyến. Hệ thống tự động tạo link riêng và ảnh QR PNG khung Noel để tải về.</p>
+                  </div>
+                </div>
+                <div class="step-row">
+                  <span class="step-num">03</span>
+                  <div>
+                    <h3>Gửi tặng &amp; thưởng thức hiệu ứng mở thiệp</h3>
+                    <p>Chia sẻ qua Zalo, Facebook, Messenger hoặc in mã QR dán lên hộp quà. Người nhận chạm mở phong bì sáp vàng giữa trời tuyết rơi.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="festive-showcase" aria-hidden="true">
+              <svg class="festive-tree-svg" viewBox="0 0 280 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="goldStar" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f7e2a8" />
+                    <stop offset="100%" stop-color="#b98b3f" />
+                  </linearGradient>
+                  <linearGradient id="pineLayer" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#225846" />
+                    <stop offset="100%" stop-color="#0d291f" />
+                  </linearGradient>
+                </defs>
+                <!-- Glowing aura behind star -->
+                <circle cx="140" cy="36" r="24" fill="#d9b36c" fill-opacity="0.16" />
+                <!-- Star topper -->
+                <path d="M140 12L146.5 28L164 29.5L150.5 40.5L155 57.5L140 48L125 57.5L129.5 40.5L116 29.5L133.5 28L140 12Z" fill="url(#goldStar)" />
+                <!-- Tree layers -->
+                <path d="M140 50L196 116H84L140 50Z" fill="url(#pineLayer)" stroke="#d9b36c" stroke-opacity="0.4" stroke-width="1.2" />
+                <path d="M140 88L216 172H64L140 88Z" fill="url(#pineLayer)" stroke="#d9b36c" stroke-opacity="0.4" stroke-width="1.2" />
+                <path d="M140 132L236 232H44L140 132Z" fill="url(#pineLayer)" stroke="#d9b36c" stroke-opacity="0.4" stroke-width="1.2" />
+                <!-- Trunk -->
+                <rect x="124" y="232" width="32" height="34" rx="3" fill="#4a2c1c" />
+                <!-- Garland lights -->
+                <path d="M108 102Q140 122 172 102" stroke="#efd092" stroke-width="1.5" stroke-opacity="0.7" fill="none" />
+                <path d="M88 156Q140 184 192 156" stroke="#efd092" stroke-width="1.5" stroke-opacity="0.7" fill="none" />
+                <path d="M68 210Q140 242 212 210" stroke="#efd092" stroke-width="1.5" stroke-opacity="0.7" fill="none" />
+                <!-- Ornaments (baubles) -->
+                <circle cx="118" cy="108" r="5" fill="#a82533" />
+                <circle cx="160" cy="100" r="4.5" fill="#efd092" />
+                <circle cx="136" cy="144" r="6" fill="#efd092" />
+                <circle cx="100" cy="160" r="5.5" fill="#a82533" />
+                <circle cx="180" cy="158" r="5.5" fill="#b82c3a" />
+                <circle cx="156" cy="196" r="6.5" fill="#a82533" />
+                <circle cx="110" cy="204" r="6" fill="#efd092" />
+                <circle cx="80" cy="218" r="5" fill="#b82c3a" />
+                <circle cx="200" cy="216" r="5" fill="#efd092" />
+                <!-- Gift boxes underneath -->
+                <rect x="64" y="242" width="46" height="34" rx="3" fill="#8f1d28" stroke="#efd092" stroke-opacity="0.6" />
+                <rect x="83" y="242" width="8" height="34" fill="#d9b36c" />
+                <rect x="64" y="255" width="46" height="7" fill="#d9b36c" />
+                <rect x="168" y="236" width="52" height="40" rx="3" fill="#184737" stroke="#efd092" stroke-opacity="0.6" />
+                <rect x="190" y="236" width="8" height="40" fill="#d9b36c" />
+                <rect x="168" y="252" width="52" height="7" fill="#d9b36c" />
+                <rect x="116" y="254" width="38" height="24" rx="3" fill="#c99b4f" stroke="#fff3cf" stroke-opacity="0.5" />
+                <rect x="132" y="254" width="6" height="24" fill="#8f1d28" />
+                <!-- Ground shadow -->
+                <ellipse cx="140" cy="282" rx="108" ry="8" fill="#000000" fill-opacity="0.35" />
+              </svg>
+              <p class="showcase-caption">“Một lời chúc chân thành là món quà ở lại lâu nhất.”</p>
+              <p class="showcase-note">Dán mã QR lên hộp quà giấy hoặc gửi link trực tiếp để người nhận mở thiệp giữa giai điệu Noel dịu êm.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="cta-band">
+            <div>
+              <h2>Sẵn sàng gửi tấm thiệp đầu tiên?</h2>
+              <p>Chỉ mất chưa đầy một phút để chọn mẫu, tải ảnh kỷ niệm, viết vài dòng yêu thương và nhận mã QR sắc nét.</p>
+            </div>
+            <a href="./create.html" class="btn btn-primary">Tạo thiệp Giáng Sinh ngay</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">Noël D'Or</span>
+        <div class="footer-links">
+          <a href="./index.html">Trang chủ</a>
+          <a href="./create.html">Tạo thiệp</a>
+          <a href="#mau-thiep">Mẫu thiệp</a>
+          <a href="#cach-tao">Hướng dẫn</a>
+        </div>
+        <p class="footer-copy">Thiệp Giáng Sinh Online · Triển khai tĩnh trên GitHub Pages &amp; Firebase</p>
+      </div>
+    </footer>
+
+    <script type="module" src="./js/home.js"></script>
+  </body>
+</html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chia Sẻ &amp; Mã QR — Noël D'Or</title>
+    <meta
+      name="description"
+      content="Lấy đường dẫn thiệp Giáng Sinh riêng, tải mã QR PNG khung vàng ánh kim và chia sẻ qua Zalo, Facebook, Messenger."
+    />
+    <meta property="og:title" content="Chia Sẻ &amp; Mã QR — Noël D'Or" />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/share.css" />
+  </head>
+  <body>
+    <div class="snow-layer" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="./index.html" class="brand-wordmark">Noël D'Or</a>
+
+        <nav class="site-nav" aria-label="Điều hướng chính">
+          <a href="./index.html" class="nav-link">Trang chủ</a>
+          <a href="./index.html#mau-thiep" class="nav-link">Mẫu thiệp</a>
+          <a href="./index.html#cach-tao" class="nav-link">Cách gửi</a>
+          <a href="./create.html" class="nav-link">Tạo thiệp</a>
+        </nav>
+
+        <div class="header-action">
+          <a href="./create.html" class="btn btn-primary btn-sm">Tạo thiệp mới</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="fairy-lights" aria-hidden="true"></div>
+
+    <main class="share-page">
+      <div class="container">
+        <div id="share-loading" class="share-state">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Đang tải thông tin thiệp và tạo mã QR...</p>
+        </div>
+
+        <div id="share-error" class="share-state is-hidden">
+          <h1 class="section-heading" style="font-size: 26px">Không thể hiển thị thiệp</h1>
+          <p id="share-error-msg" class="section-subtitle"></p>
+          <a href="./create.html" class="btn btn-primary">Tạo thiệp mới</a>
+        </div>
+
+        <section id="share-content" class="is-hidden">
+          <div class="share-header">
+            <p class="section-kicker">Thiệp đã sẵn sàng gửi tặng</p>
+            <h1 class="section-heading">Chia sẻ đường dẫn &amp; mã QR</h1>
+            <p class="section-subtitle" style="margin: 0 auto">
+              Đường dẫn được tự động đồng bộ theo tên miền hiện tại (hỗ trợ đầy đủ đường dẫn repository trên GitHub Pages).
+            </p>
+          </div>
+
+          <div class="share-layout">
+            <div class="share-panel qr-stage">
+              <div class="qr-canvas-frame">
+                <canvas id="qr-canvas" aria-label="Mã QR mở thiệp Giáng Sinh"></canvas>
+              </div>
+              <p class="qr-caption">
+                Quét mã bằng Camera hoặc Zalo để mở thiệp ngay trên điện thoại.
+              </p>
+              <div class="qr-actions">
+                <button id="download-qr-btn" type="button" class="btn btn-primary">
+                  Tải QR PNG
+                </button>
+                <button id="share-native-btn" type="button" class="btn btn-secondary is-hidden">
+                  Chia sẻ nhanh
+                </button>
+              </div>
+            </div>
+
+            <div class="share-panel">
+              <div class="field-group">
+                <label for="share-link-input" class="field-label">Đường dẫn riêng của thiệp</label>
+                <div class="link-box">
+                  <input id="share-link-input" type="text" readonly class="link-input" />
+                  <button id="copy-link-btn" type="button" class="btn btn-primary">Sao chép link</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <span class="field-label">Chia sẻ qua mạng xã hội</span>
+                <div class="social-share-grid">
+                  <a
+                    id="share-zalo-btn"
+                    href="https://zalo.me/share"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="social-btn social-btn--zalo"
+                  >
+                    Zalo
+                  </a>
+                  <a
+                    id="share-facebook-btn"
+                    href="https://www.facebook.com/sharer/sharer.php"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="social-btn social-btn--facebook"
+                  >
+                    Facebook
+                  </a>
+                  <a
+                    id="share-messenger-btn"
+                    href="https://www.messenger.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="social-btn social-btn--messenger"
+                  >
+                    Messenger
+                  </a>
+                </div>
+              </div>
+
+              <div class="card-summary-meta">
+                <div>
+                  <p class="summary-label">Người nhận</p>
+                  <p id="summary-recipient" class="summary-value"></p>
+                </div>
+                <div>
+                  <p class="summary-label">Người gửi</p>
+                  <p id="summary-sender" class="summary-value"></p>
+                </div>
+                <div>
+                  <p class="summary-label">Mẫu thiệp</p>
+                  <p id="summary-template" class="summary-value"></p>
+                </div>
+                <div>
+                  <p class="summary-label">Giai điệu</p>
+                  <p id="summary-music" class="summary-value"></p>
+                </div>
+                <div>
+                  <p class="summary-label">Ngày tạo</p>
+                  <p id="summary-created" class="summary-value"></p>
+                </div>
+                <div>
+                  <p class="summary-label">Mã thiệp</p>
+                  <p id="summary-id" class="summary-value" style="font-family: var(--font-mono); font-size: 13px"></p>
+                </div>
+              </div>
+
+              <div class="share-footer-actions">
+                <a id="open-card-link" href="./card.html" class="btn btn-crimson">Xem thử trang mở thiệp</a>
+                <a href="./create.html" class="btn btn-ghost">Tạo thêm thiệp khác</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">Noël D'Or</span>
+        <div class="footer-links">
+          <a href="./index.html">Trang chủ</a>
+          <a href="./create.html">Tạo thiệp</a>
+        </div>
+        <p class="footer-copy">Thiệp Giáng Sinh Online · Sẵn sàng trên GitHub Pages</p>
+      </div>
+    </footer>
+
+    <script type="module" src="./js/share.js"></script>
+  </body>
+</html>

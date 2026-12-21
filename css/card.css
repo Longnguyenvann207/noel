@@ -1,0 +1,250 @@
+/* Recipient Card Opening Page — card.html */
+
+.card-view-page {
+  min-height: calc(100vh - 140px);
+  padding: 32px 0 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Loading & Error States */
+.card-state {
+  max-width: 520px;
+  width: 100%;
+  margin: 40px auto;
+  padding: 40px 28px;
+  text-align: center;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Interactive Wax-Sealed Velvet Envelope */
+.envelope-stage {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+  perspective: 1200px;
+}
+
+.envelope-intro {
+  margin: 0;
+}
+
+.envelope-intro-kicker {
+  font-family: var(--font-serif-italic);
+  font-style: italic;
+  font-size: 21px;
+  color: var(--gold-bright);
+  margin: 0 0 6px;
+}
+
+.envelope-intro-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+  color: #fff8ec;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.envelope-button {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 0;
+  cursor: pointer;
+  background: linear-gradient(155deg, #6e1520 0%, #3d0911 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(217, 179, 108, 0.14);
+  overflow: hidden;
+  transition: transform 280ms var(--ease-settle), box-shadow 280ms var(--ease-settle);
+}
+
+.envelope-button:hover {
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.62), 0 0 48px rgba(217, 179, 108, 0.25);
+}
+
+/* Decorative Envelope Flap */
+.envelope-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 58%;
+  background: linear-gradient(180deg, #8b1c27 0%, #5b1019 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  border-bottom: 1px solid rgba(239, 208, 146, 0.35);
+  transform-origin: top center;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease;
+  z-index: 2;
+}
+
+.envelope-pocket {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 42%, rgba(28, 4, 8, 0.52) 100%);
+  z-index: 1;
+}
+
+.envelope-border {
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(239, 208, 146, 0.35);
+  border-radius: 10px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.envelope-ribbon-h {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 16px;
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, #e5c382 0%, #b88b3f 50%, #9b732e 100%);
+  opacity: 0.9;
+  z-index: 2;
+}
+
+.envelope-ribbon-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 16px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #e5c382 0%, #b88b3f 50%, #9b732e 100%);
+  opacity: 0.9;
+  z-index: 2;
+}
+
+.wax-seal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3d79e 0%, #c79a4d 58%, #8f6827 100%);
+  border: 2px solid rgba(255, 245, 214, 0.65);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #241508;
+  z-index: 4;
+  transition: transform 500ms var(--ease-settle), opacity 400ms ease;
+}
+
+.wax-seal__label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.envelope-button.is-opening .envelope-flap {
+  transform: rotateX(165deg);
+  opacity: 0.25;
+}
+
+.envelope-button.is-opening .wax-seal {
+  transform: translate(-50%, -50%) scale(1.25);
+  opacity: 0;
+}
+
+.envelope-hint {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Revealed Full Card Stage */
+.revealed-stage {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  opacity: 0;
+  transform: translateY(24px) scale(0.97);
+  transition: opacity 720ms var(--ease-settle), transform 720ms var(--ease-settle);
+}
+
+.revealed-stage.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.revealed-card-wrap {
+  width: 100%;
+  max-width: 480px;
+}
+
+.revealed-card-wrap .greeting-card {
+  aspect-ratio: auto;
+  min-height: 600px;
+}
+
+.revealed-card-wrap .greeting-card__message {
+  max-height: none;
+  font-size: clamp(1.1rem, 2vw, 1.28rem);
+  line-height: 1.65;
+}
+
+.revealed-card-wrap .greeting-card__photo-wrap {
+  max-width: 310px;
+}
+
+.revealed-card-wrap .greeting-card__frame {
+  padding: 28px 26px;
+  gap: 18px;
+}
+
+.revealed-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.card-created-date {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
+  text-align: center;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+@media (max-width: 540px) {
+  .revealed-card-wrap .greeting-card {
+    min-height: 520px;
+  }
+
+  .revealed-card-wrap .greeting-card__frame {
+    margin: 12px;
+    padding: 20px 16px;
+  }
+}

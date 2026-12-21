@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mở Thiệp Giáng Sinh — Noël D'Or</title>
+    <meta
+      name="description"
+      content="Bạn nhận được một tấm thiệp Giáng Sinh đặc biệt. Hãy chạm mở phong bì sáp vàng để xem lời chúc và ảnh kỷ niệm."
+    />
+    <meta property="og:title" content="Bạn có một tấm thiệp Giáng Sinh — Noël D'Or" />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/card.css" />
+  </head>
+  <body>
+    <div class="snow-layer" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="./index.html" class="brand-wordmark">Noël D'Or</a>
+
+        <nav class="site-nav" aria-label="Điều hướng chính">
+          <a href="./index.html" class="nav-link">Trang chủ</a>
+          <a href="./index.html#mau-thiep" class="nav-link">Mẫu thiệp</a>
+          <a href="./index.html#cach-tao" class="nav-link">Cách gửi</a>
+          <a href="./create.html" class="nav-link">Tạo thiệp</a>
+        </nav>
+
+        <div class="header-action">
+          <a href="./create.html" class="btn btn-primary btn-sm">Gửi thiệp lại</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="fairy-lights" aria-hidden="true"></div>
+
+    <main class="card-view-page">
+      <div class="container" style="display: flex; flex-direction: column; align-items: center">
+        <div id="card-loading" class="card-state">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Đang mở phong bì Giáng Sinh...</p>
+        </div>
+
+        <div id="card-error" class="card-state is-hidden">
+          <h1 class="section-heading" style="font-size: 26px">Không tìm thấy tấm thiệp</h1>
+          <p id="card-error-msg" class="section-subtitle"></p>
+          <a href="./create.html" class="btn btn-primary">Tự tạo một tấm thiệp Noel</a>
+        </div>
+
+        <section id="envelope-stage" class="envelope-stage is-hidden" aria-label="Phong bì thiệp Giáng Sinh">
+          <div class="envelope-intro">
+            <p id="envelope-sender" class="envelope-intro-kicker">Một món quà mùa đông</p>
+            <h1 id="envelope-recipient" class="envelope-intro-title">Gửi tặng bạn</h1>
+          </div>
+
+          <button id="open-envelope-btn" type="button" class="envelope-button" aria-label="Chạm để mở thiệp Giáng Sinh">
+            <div class="envelope-pocket" aria-hidden="true"></div>
+            <div class="envelope-flap" aria-hidden="true"></div>
+            <div class="envelope-ribbon-h" aria-hidden="true"></div>
+            <div class="envelope-ribbon-v" aria-hidden="true"></div>
+            <div class="envelope-border" aria-hidden="true"></div>
+            <span class="wax-seal" aria-hidden="true">
+              <span class="wax-seal__label">Mở</span>
+              <span class="wax-seal__label">thiệp</span>
+            </span>
+          </button>
+
+          <p class="envelope-hint">Chạm vào dấu sáp vàng để mở lời chúc và lắng nghe giai điệu Noel.</p>
+        </section>
+
+        <section id="revealed-stage" class="revealed-stage is-hidden" aria-label="Nội dung thiệp Giáng Sinh">
+          <div id="revealed-card-wrap" class="revealed-card-wrap"></div>
+
+          <p id="card-created-date" class="card-created-date"></p>
+
+          <div class="revealed-controls">
+            <button id="toggle-music-btn" type="button" class="btn btn-secondary btn-sm">Tắt nhạc Noel</button>
+            <button id="replay-envelope-btn" type="button" class="btn btn-ghost btn-sm">Gấp lại phong bì</button>
+            <button id="copy-card-link-btn" type="button" class="btn btn-ghost btn-sm">Sao chép link</button>
+            <a href="./create.html" class="btn btn-primary btn-sm">Tạo thiệp gửi lại</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer" style="margin-top: 32px">
+      <div class="container footer-inner">
+        <span class="footer-brand">Noël D'Or</span>
+        <div class="footer-links">
+          <a href="./index.html">Trang chủ</a>
+          <a href="./create.html">Tạo thiệp</a>
+        </div>
+        <p class="footer-copy">Thiệp Giáng Sinh Online · Merry Christmas</p>
+      </div>
+    </footer>
+
+    <script type="module" src="./js/card.js"></script>
+  </body>
+</html>

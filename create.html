@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tạo Thiệp Giáng Sinh — Noël D'Or</title>
+    <meta
+      name="description"
+      content="Thiết kế thiệp Giáng Sinh online với ảnh kỷ niệm, lời chúc riêng, nhạc nền hộp nhạc và xem trước trực tiếp trước khi lưu lên Firebase."
+    />
+    <meta property="og:title" content="Tạo Thiệp Giáng Sinh — Noël D'Or" />
+    <meta
+      property="og:description"
+      content="Thiết kế thiệp Giáng Sinh online, tải ảnh cá nhân, chọn mẫu cao cấp và tạo mã QR gửi tặng."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/create.css" />
+  </head>
+  <body>
+    <div class="snow-layer" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="./index.html" class="brand-wordmark">Noël D'Or</a>
+
+        <nav class="site-nav" aria-label="Điều hướng chính">
+          <a href="./index.html" class="nav-link">Trang chủ</a>
+          <a href="./index.html#mau-thiep" class="nav-link">Mẫu thiệp</a>
+          <a href="./index.html#cach-tao" class="nav-link">Cách gửi</a>
+          <a href="./create.html" class="nav-link is-active">Tạo thiệp</a>
+        </nav>
+
+        <div class="header-action">
+          <a href="./index.html" class="btn btn-secondary btn-sm">Về trang chủ</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="fairy-lights" aria-hidden="true"></div>
+
+    <main class="create-page">
+      <div class="container">
+        <div class="create-header">
+          <p class="section-kicker">Phòng thiết kế thiệp</p>
+          <h1 class="section-heading">Tạo tấm thiệp Giáng Sinh của riêng bạn</h1>
+          <p class="section-subtitle">
+            Mọi thay đổi hiển thị ngay ở bản xem trước bên cạnh. Khi hoàn tất, thiệp được lưu lên Firebase và tạo link cùng mã QR riêng.
+          </p>
+        </div>
+
+        <div class="create-grid">
+          <form id="card-form" class="editor-panel" novalidate>
+            <div class="field-group">
+              <span class="field-label">Chọn mẫu thiệp</span>
+              <div id="template-picker" class="template-picker" role="group" aria-label="Chọn mẫu thiệp"></div>
+            </div>
+
+            <div class="editor-row">
+              <div class="field-group">
+                <label for="recipient-name" class="field-label">
+                  <span>Tên người nhận</span>
+                  <span id="recipient-counter" class="field-counter">0/80</span>
+                </label>
+                <input
+                  id="recipient-name"
+                  type="text"
+                  maxlength="80"
+                  required
+                  class="field-input"
+                  placeholder="Ví dụ: Lan Hương"
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="sender-name" class="field-label">
+                  <span>Tên người gửi</span>
+                  <span id="sender-counter" class="field-counter">0/80</span>
+                </label>
+                <input
+                  id="sender-name"
+                  type="text"
+                  maxlength="80"
+                  required
+                  class="field-input"
+                  placeholder="Ví dụ: Minh Anh"
+                />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="card-title" class="field-label">
+                <span>Tiêu đề thiệp</span>
+                <span id="title-counter" class="field-counter">0/100</span>
+              </label>
+              <input
+                id="card-title"
+                type="text"
+                maxlength="100"
+                class="field-input"
+                placeholder="Ví dụ: Giáng Sinh An Lành"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="card-message" class="field-label">
+                <span>Lời chúc Giáng Sinh</span>
+                <span id="message-counter" class="field-counter">0/1500</span>
+              </label>
+              <div id="wish-presets" class="wish-presets" aria-label="Gợi ý lời chúc"></div>
+              <textarea
+                id="card-message"
+                maxlength="1500"
+                required
+                class="field-textarea"
+                placeholder="Viết những điều ấm áp nhất bạn muốn gửi đến người ấy trong đêm Noel..."
+              ></textarea>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Ảnh kỷ niệm cá nhân (tùy chọn)</span>
+
+              <label id="photo-dropzone" class="photo-uploader">
+                <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" />
+                <p class="photo-uploader__title">Chọn ảnh từ máy hoặc kéo thả vào đây</p>
+                <p class="photo-uploader__sub">Hỗ trợ JPG, PNG, WebP · Tối đa 5 MB · Tự động tối ưu trước khi tải lên Firebase Storage</p>
+              </label>
+
+              <div id="photo-selected" class="photo-selected is-hidden">
+                <div class="photo-selected__info">
+                  <img id="photo-thumb" class="photo-selected__thumb" alt="Ảnh đã chọn" />
+                  <div class="photo-selected__meta">
+                    <p id="photo-name" class="photo-selected__name"></p>
+                    <p id="photo-size" class="photo-selected__size"></p>
+                  </div>
+                </div>
+                <button id="remove-photo-btn" type="button" class="btn btn-ghost btn-sm">Gỡ ảnh</button>
+              </div>
+
+              <p id="photo-error" class="field-error is-hidden" role="alert"></p>
+            </div>
+
+            <div class="field-group">
+              <label for="music-track" class="field-label">Giai điệu hộp nhạc khi mở thiệp</label>
+              <div class="music-row">
+                <select id="music-track" class="field-select"></select>
+                <button id="preview-music-btn" type="button" class="btn btn-secondary">Nghe thử</button>
+              </div>
+            </div>
+
+            <div class="submit-bar">
+              <div id="upload-progress" class="progress-track is-hidden" aria-hidden="true">
+                <div id="progress-fill" class="progress-fill"></div>
+              </div>
+              <div id="form-status" class="notice is-hidden" role="status" aria-live="polite"></div>
+
+              <button id="submit-card-btn" type="submit" class="btn btn-primary btn-block">
+                Lưu thiệp &amp; tạo mã QR
+              </button>
+              <p class="field-hint">
+                Người nhận có thể mở thiệp trực tiếp qua link hoặc mã QR mà không cần đăng nhập.
+              </p>
+            </div>
+          </form>
+
+          <aside class="preview-column" aria-label="Xem trước thiệp">
+            <div class="preview-bar">
+              <h2>Xem trước trực tiếp</h2>
+              <button id="reset-preview-btn" type="button" class="btn btn-ghost btn-sm">Đặt lại</button>
+            </div>
+            <div id="live-preview" class="preview-frame-shell"></div>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">Noël D'Or</span>
+        <div class="footer-links">
+          <a href="./index.html">Trang chủ</a>
+          <a href="./create.html">Tạo thiệp</a>
+        </div>
+        <p class="footer-copy">Thiệp Giáng Sinh Online · Firebase Firestore &amp; Storage</p>
+      </div>
+    </footer>
+
+    <script type="module" src="./js/create.js"></script>
+  </body>
+</html>

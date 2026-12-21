@@ -1,0 +1,121 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 12
+        && id.size() <= 64
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTemplateId(templateId) {
+      return templateId is string
+        && templateId in [
+          'royal-crimson',
+          'evergreen-gold',
+          'winter-ivory',
+          'candlelight-velvet'
+        ];
+    }
+
+    function isValidMusicTrack(track) {
+      return track is string
+        && track in [
+          'we-wish',
+          'jingle-bells',
+          'silent-night',
+          'none'
+        ];
+    }
+
+    function isValidImageUrl(url) {
+      return url is string
+        && url.size() <= 1000
+        && (
+          url == ''
+          || url.matches('^https://firebasestorage\\.googleapis\\.com/.*')
+          || url.matches('^https://storage\\.googleapis\\.com/.*')
+        );
+    }
+
+    function isValidStoragePath(path, cardId) {
+      return path is string
+        && path.size() <= 260
+        && (
+          path == ''
+          || path.matches('^cards/' + cardId + '/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$')
+        );
+    }
+
+    function isValidCardCreate(data, cardId) {
+      return data.keys().hasAll([
+          'id',
+          'senderName',
+          'recipientName',
+          'title',
+          'message',
+          'templateId',
+          'musicTrack',
+          'imageUrl',
+          'imageStoragePath',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'senderName',
+          'recipientName',
+          'title',
+          'message',
+          'templateId',
+          'musicTrack',
+          'imageUrl',
+          'imageStoragePath',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == cardId
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 80
+        && data.recipientName is string
+        && data.recipientName.size() >= 1
+        && data.recipientName.size() <= 80
+        && data.title is string
+        && data.title.size() <= 100
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 1500
+        && isValidTemplateId(data.templateId)
+        && isValidMusicTrack(data.musicTrack)
+        && isValidImageUrl(data.imageUrl)
+        && isValidStoragePath(data.imageStoragePath, cardId)
+        && (
+          (data.imageUrl == '' && data.imageStoragePath == '')
+          || (data.imageUrl != '' && data.imageStoragePath != '')
+        )
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Christmas cards: public creation & exact-ID read without login.
+    // Listing, updating, and deleting are denied to prevent scraping and tampering.
+    match /cards/{cardId} {
+      allow get: if isValidId(cardId);
+      allow list: if false;
+      allow create: if isValidId(cardId) && isValidCardCreate(incoming(), cardId);
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

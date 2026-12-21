@@ -1,0 +1,198 @@
+/* Share & QR Page — share.html */
+
+.share-page {
+  padding: 40px 0 72px;
+}
+
+.share-header {
+  max-width: 680px;
+  margin: 0 auto 36px;
+  text-align: center;
+}
+
+.share-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.share-panel {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.qr-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.qr-canvas-frame {
+  padding: 14px;
+  background: #fdf9f0;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--gold);
+  box-shadow: var(--shadow-gold);
+  max-width: 100%;
+}
+
+.qr-canvas-frame canvas {
+  display: block;
+  width: 240px;
+  height: 240px;
+  max-width: 100%;
+  height: auto;
+}
+
+.qr-caption {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Link Copy Block */
+.link-box {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.link-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--gold-bright);
+  background: var(--surface-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+}
+
+.social-share-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(248, 243, 234, 0.04);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 160ms var(--ease-settle), border-color 180ms var(--ease-settle), background-color 180ms var(--ease-settle);
+}
+
+.social-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  background: rgba(217, 179, 108, 0.12);
+}
+
+.social-btn--zalo:hover {
+  border-color: #4aa3ff;
+  background: rgba(0, 104, 255, 0.18);
+}
+
+.social-btn--facebook:hover {
+  border-color: #5b9bff;
+  background: rgba(24, 119, 242, 0.18);
+}
+
+.social-btn--messenger:hover {
+  border-color: #c280ff;
+  background: rgba(160, 51, 255, 0.18);
+}
+
+.card-summary-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.summary-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0 0 2px;
+}
+
+.summary-value {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.share-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.share-state {
+  max-width: 560px;
+  margin: 48px auto;
+  text-align: center;
+  padding: 36px 24px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .share-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .share-panel {
+    padding: 20px 16px;
+  }
+
+  .link-box {
+    flex-direction: column;
+  }
+
+  .social-share-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card-summary-meta {
+    grid-template-columns: 1fr;
+  }
+}

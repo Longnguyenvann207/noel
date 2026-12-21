@@ -1,0 +1,6 @@
+{
+  "name": "Noël D'Or — Thiệp Giáng Sinh Online",
+  "description": "Website tạo và gửi thiệp Giáng Sinh online lãng mạn với cây thông Noel, đèn vàng lung linh, tuyết rơi, Firebase Firestore & Storage, mã QR sắc nét và chia sẻ nhanh trên GitHub Pages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
