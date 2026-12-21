@@ -10,12 +10,12 @@
  * Project Settings -> General -> Your apps -> SDK setup and configuration.
  */
 export const firebaseConfig = {
-  apiKey: 'AIzaSyAhFKEWA6Pza_mp0CvTgpQyLz18LvoyxQM',
-  authDomain: 'gen-lang-client-0394253841.firebaseapp.com',
-  projectId: 'gen-lang-client-0394253841',
-  storageBucket: 'gen-lang-client-0394253841.firebasestorage.app',
-  messagingSenderId: '897712867916',
-  appId: '1:897712867916:web:257dc61c8d7cb4050bc2e9',
+    apiKey: "AIzaSyAhFKEWA6Pza_mp0CvTgpQyLz18LvoyxQM",
+  authDomain: "gen-lang-client-0394253841.firebaseapp.com",
+  projectId: "gen-lang-client-0394253841",
+  storageBucket: "gen-lang-client-0394253841.firebasestorage.app",
+  messagingSenderId: "897712867916",
+  appId: "1:897712867916:web:4b797ed8675dc4e00bc2e9"
   // Để trống hoặc '(default)' nếu bạn tạo database mặc định trên Firebase Console.
-  firestoreDatabaseId: 'ai-studio-07615e75-4aa0-46fa-b42c-249425cde81f',
+  firestoreDatabaseId: '(default)',
 };
