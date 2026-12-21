@@ -10,7 +10,7 @@
  * Project Settings -> General -> Your apps -> SDK setup and configuration.
  */
 export const firebaseConfig = {
-    apiKey: "AIzaSyAhFKEWA6Pza_mp0CvTgpQyLz18LvoyxQM",
+  apiKey: "AIzaSyAhFKEWA6Pza_mp0CvTgpQyLz18LvoyxQM",
   authDomain: "gen-lang-client-0394253841.firebaseapp.com",
   projectId: "gen-lang-client-0394253841",
   storageBucket: "gen-lang-client-0394253841.firebasestorage.app",
